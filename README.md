@@ -1,2 +1,51 @@
-# Prometheus
-Materials informatics benchmark for predicting experimental band gaps from chemical formulas. Audits equivalent compositions and tests generalization to unseen chemical systems.
+# Prometheus · Experimental band gaps from chemical formulas
+
+How well can a model predict a band gap when it has never seen that combination of elements? Prometheus is a small Python benchmark for investigating this question on a laptop. It audits equivalent formulas, compares four regressors and exports every held-out prediction for inspection.
+
+![On 1,246 matched rows the random forest's mean absolute error rose from 0.321 to 0.408 eV when the entire chemical system was withheld.](docs/benchmark.png)
+
+## First finding
+
+For Si₀.₈Ge₀.₂, the dataset reports 1.10 eV. A random forest trained with other Si–Ge ratios predicted 1.08 eV. When we withheld all Si–Ge compositions, it predicted 1.43 eV. Across the 1,246 records where related compositions were available, mean absolute error (MAE) rose **27%** in the second experiment. Other training examples changed too. This is a single-seed comparison.
+
+The aggregate result hides large misses. On unseen systems, the forest predicted 2.05 eV for BeO against a dataset label of 10.39 eV. Formula inputs cannot describe crystal structure, defects or measurement conditions. Use this benchmark to study generalization and failure modes.
+
+## Reproduce the experiment
+
+Use a Python 3.11–3.13 virtual environment. In the project root, run the following commands. The first fetch uses an explicitly selected, checksum-verified CSV mirror. No GPU, API key or hosted model is required.
+
+```sh
+python -m pip install -e ".[dev,plot]"
+prometheus-gap fetch --mirror
+prometheus-gap audit
+prometheus-gap run
+python scripts/check_run.py
+python scripts/figure.py
+python -m pytest -q
+```
+
+Run `python -m prometheus_gap` with the same arguments if the console script is outside your PATH. To test the original archive independently, use `prometheus-gap fetch --data data/upstream.csv`. An existing file is verified and left in place. Once the data is cached, training and analysis work offline.
+
+- [Methods and sources](docs/methods.md) explain the three repeated compositions, split design and data limitations.
+- [Reference summary](docs/reference.json) includes fold metrics, environment versions and the input checksum.
+- `runs/baseline/predictions.csv` has one row per record per protocol. Columns after `gap_eV` are model predictions in eV. Row and fold IDs start at zero.
+- `runs/baseline/summary.json` contains your run. Use `--out runs/another-name` to keep a separate run.
+
+## Results on 4,604 records
+
+Both evaluations use custom five-fold cross-validation on Matbench v0.1 experimental data. The composition split keeps equivalent atomic ratios together. The system split also holds out every other ratio of the same elements. These are exploratory results outside the official leaderboard protocol.
+
+| Model | Composition MAE (eV) | System MAE (eV) | System RMSE (eV) | System R² |
+| --- | ---: | ---: | ---: | ---: |
+| Training median | 0.976 | 0.976 | 1.744 | −0.456 |
+| Ridge | 0.812 | 0.813 | 1.172 | 0.342 |
+| Random forest | **0.421** | **0.452** | **0.833** | **0.667** |
+| Gradient boosting | 0.573 | 0.589 | 0.923 | 0.592 |
+
+Of the 4,604 records, 2,450 report zero. On the 2,154 positive targets, the forest's system MAE was **0.612 eV**. Always report this subset alongside overall error when discussing applications to gapped materials.
+
+## Where to start
+
+Read [the first lab](docs/first-lab.md) to trace one prediction and implement a linear baseline. See [contributing](CONTRIBUTING.md) for reproduction checks and small research tasks.
+
+The code uses the [MIT license](LICENSE). Data and original literature retain their own terms. This project is independent of the Matbench authors.

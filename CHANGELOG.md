@@ -31,15 +31,19 @@
 (Windows, Python 3.12.13, pymatgen 2026.10.24) so `_provenance` records the
 actual Phase 2 code commit SHA and the file contains all six current models.
 The previous values matched the old pinned Ubuntu environment (pymatgen
-2026.5.4; e.g. `composition/all/forest = 0.421018`), whereas pymatgen
-2026.10.24 produces `0.421230`: computed descriptors shift slightly between
-pymatgen releases, moving forest/boosting MAEs by up to `2.559e-3 eV` on MAE
-and `5.193e-3 eV` on RMSE (`system/seen_in_composition_split/forest`).
-`median` and `ridge` are effectively unchanged. Aligning the reference CI pins
-to pymatgen 2026.10.24 / pymatgen-core 2026.12.15 makes Ubuntu 24.04 / Python
-3.13.9 reproduce the new file bit-for-bit (worst MAE difference `0.000e+00 eV`,
-0 entries above `1e-6 eV`). The strict `1e-5 eV` tolerance therefore applies
-to all six models, including `mlp`, with no per-model exception.
+2026.5.4; e.g. `composition/all/forest = 0.421018`). Two effects account for
+the difference. First, computed descriptors shift slightly between pymatgen
+2026.5.4 and 2026.10.24 (to `0.421230`). Second, `chemistry.describe` now
+accumulates with `math.fsum` and rounds fractions to 10 decimals so descriptor
+floats are independent of BLAS/CPU reduction order; that changes the all-model
+MAE surface by at most `1.780e-3 eV` (44 cells above `1e-6 eV`, forest/boosting
+only), with final `composition/all/forest = 0.421418`. The initial regeneration
+before the deterministic rewrite differed from the stale reference by up to
+`2.559e-3 eV` in MAE and `5.193e-3 eV` in RMSE. `median` and `ridge` are
+effectively unchanged. Aligning the reference CI pins to pymatgen 2026.10.24 /
+pymatgen-core 2026.12.15 and using deterministic descriptors lets Ubuntu 24.04 /
+Python 3.13.9 reproduce the new file bit-for-bit. The strict `1e-5 eV` tolerance
+applies to all six models, including `mlp`, with no per-model exception.
 
 ### Preserved
 - `prometheus-gap run`, `scripts/check_run.py`, the pinned checksum path and

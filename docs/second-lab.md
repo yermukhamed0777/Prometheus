@@ -40,11 +40,11 @@ Mean of five seeds, all 4,604 records and 3,705 systems:
 
 | bucket | records | systems | row weight | system weight | δ_b (eV) | contribution to Δ_row | to Δ_sys |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 3,215 | 3,215 | 0.6983 | 0.8677 | +0.0008 | +0.0006 | +0.0007 |
-| 2–4 | 1,002 | 439 | 0.2176 | 0.1185 | +0.0427 | +0.0093 | +0.0051 |
-| 5–15 | 347 | 49 | 0.0754 | 0.0132 | +0.1810 | +0.0136 | +0.0024 |
-| >15 | 40 | 2 | 0.0087 | 0.0005 | +0.1016 | +0.0009 | +0.00005 |
-| **sum** | 4,604 | 3,705 | 1 | 1 | | **+0.0244** | **+0.0082** |
+| 1 | 3,215 | 3,215 | 0.6983 | 0.8677 | +0.0012 | +0.0009 | +0.0011 |
+| 2–4 | 1,002 | 439 | 0.2176 | 0.1185 | +0.0416 | +0.0091 | +0.0049 |
+| 5–15 | 347 | 49 | 0.0754 | 0.0132 | +0.1807 | +0.0136 | +0.0024 |
+| >15 | 40 | 2 | 0.0087 | 0.0005 | +0.0966 | +0.0008 | +0.00005 |
+| **sum** | 4,604 | 3,705 | 1 | 1 | | **+0.0244** | **+0.0084** |
 
 The identity explains the pattern without a hand-wave:
 
@@ -59,14 +59,14 @@ The identity explains the pattern without a hand-wave:
   influence almost six-fold, so the average penalty falls.
 
 The same arithmetic for positive gaps only (`N = 2,154`, `S = 1,618`) gives row
-`+0.0438` eV and system-equal `+0.0135` eV from the same bucket `δ_b` values, now
+`+0.0429` eV and system-equal `+0.0127` eV from the same bucket `δ_b` values, now
 weighted by 0.6458/0.8597, 0.2010/0.1150, 0.1346/0.0241 and 0.0186/0.0012. Do the four
 products on paper and compare with `docs/phase2_results.md`.
 
 **A caution about the matched positive subset.** On the 757 rows whose system is seen
 in the composition split and whose gap is positive, the forest row penalty is
-`+0.1159` eV (`+31.3%`) and the system-equal penalty is `+0.0566` eV (`+10.2%`). The
-decomposition there has a **negative** singleton `δ_1 = −0.1501` eV on 58 rows: the
+`+0.1140` eV (`+30.8%`) and the system-equal penalty is `+0.0547` eV (`+9.9%`). The
+decomposition there has a **negative** singleton `δ_1 = −0.1520` eV on 58 rows: the
 composition split is slightly worse than the system split for that small set. With only
 58 rows this term is noisy. Its weight difference is large (0.0766 vs 0.2283), so it
 contributes substantially to the gap. Do not turn that sign into a claim until the
@@ -136,7 +136,7 @@ regression. Fit both stages and the scaler on the training fold only. If a fold 
 one class, fall back to the majority class rather than crashing. Ask: does changing
 `Eg = 0` rows to `Eg > 0` change the ordering of row vs system-equal penalties? The
 recorded answer is **no**: every model keeps a positive penalty, and the hurdle is
-smaller than the forest (row `+23.9%` vs `+31.3%`, system-equal `+9.1%` vs `+10.2%`).
+smaller than the forest (row `+23.9%` vs `+30.8%`, system-equal `+9.1%` vs `+9.9%`).
 
 ## 4. Short lab note
 

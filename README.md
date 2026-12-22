@@ -10,7 +10,7 @@ For Si₀.₈Ge₀.₂, the dataset reports 1.10 eV. A random forest trained wit
 
 The aggregate result hides large misses. On unseen systems, the forest predicted 2.05 eV for BeO against a dataset label of 10.39 eV. Formula inputs cannot describe crystal structure, defects or measurement conditions. Use this benchmark to study generalization and failure modes.
 
-**Phase 1 update.** Across five predeclared seeds the 27% rise replicates (mean **+26.8%**, 95% cluster-bootstrap CI 22.7–31.5%). Weighting every chemical system equally instead lowers it to **+16.2%** (CI 13.0–19.7%). The model ranking does not change. See [Phase 1 findings](docs/phase1_findings.md).
+**Phase 1 update.** Across five predeclared seeds the 27% rise replicates (mean **+26.2%**, 95% cluster-bootstrap CI 22.1–31.0%). Weighting every chemical system equally instead lowers it to **+15.7%** (CI 12.6–19.2%). The model ranking does not change. See [Phase 1 findings](docs/phase1_findings.md).
 
 ![Weighting changes the size of the unseen-system penalty](docs/phase1_weighting.png)
 

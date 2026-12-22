@@ -50,7 +50,7 @@ to all six models, including `mlp`, with no per-model exception.
 ### Known limitations
 - No external literature novelty claims are made; the MatFold full text is
   still required before such claims.
-- The matched positive singleton bucket has only 58 rows (`δ = -0.150 eV`,
+- The matched positive singleton bucket has only 58 rows (`δ = -0.152 eV`,
   noisy); see `docs/second-lab.md`.
 
 ## 0.1.0 — Phase 1 (generalization, weighting, leakage)

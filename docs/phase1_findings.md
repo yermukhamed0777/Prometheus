@@ -8,13 +8,13 @@ Raw data and row-level predictions stay under `runs/` (gitignored).
 ## Headline
 
 On the 1,246 rows that are paired across both protocols at the original seed,
-the random forest's MAE rises by **+26.8%** when whole chemical systems are
+the random forest's MAE rises by **+26.2%** when whole chemical systems are
 withheld if every row is weighted equally. Weight every chemical system
-equally instead and the rise falls to **+16.2%** (95% cluster-bootstrap CI
-13.0–19.7%). The **+27% vs +17%** observation from publication verification
+equally instead and the rise falls to **+15.7%** (95% cluster-bootstrap CI
+12.6–19.2%). The **+26% vs +16%** observation from publication verification
 **holds up across five predeclared seeds**; it is not a single-seed fluke, and
 it is not driven solely by singleton systems: the inverse-log weighting gives
-+20.3% (CI 16.9–24.3%).
++19.8% (CI 16.3–23.7%).
 
 ![Phase 1 weighting figure](phase1_weighting.png)
 
@@ -31,17 +31,17 @@ chemical-system level; 95% percentile intervals. Matched rows per seed:
 
 | Weighting | Composition MAE | System MAE | ΔMAE (eV) | Relative change (mean ± SD over 5 seeds) | 95% cluster CI (relative) | Per-seed relative |
 |---|---:|---:|---:|---:|---|---|
-| `row` | 0.3232 | 0.4099 | +0.0867 ± 0.0089 | **+26.8% ± 2.7** | 22.7% – 31.5% | 28.2, 27.7, 24.5, 23.6, 30.1 |
-| `system_equal` | 0.3749 | 0.4357 | +0.0608 ± 0.0114 | **+16.2% ± 3.1** | 13.0% – 19.7% | 17.7, 16.6, 15.0, 11.8, 20.0 |
-| `inverse_log` | 0.3530 | 0.4247 | +0.0718 ± 0.0103 | **+20.3% ± 3.0** | 16.9% – 24.3% | 21.8, 20.9, 18.7, 16.3, 24.0 |
+| `row` | 0.3236 | 0.4085 | +0.0849 ± 0.0077 | **+26.2% ± 2.4** | 22.1% – 31.0% | 27.4, 27.7, 23.9, 23.4, 28.8 |
+| `system_equal` | 0.3753 | 0.4343 | +0.0590 ± 0.0099 | **+15.7% ± 2.7** | 12.6% – 19.2% | 17.3, 16.8, 14.7, 11.5, 18.5 |
+| `inverse_log` | 0.3534 | 0.4234 | +0.0700 ± 0.0089 | **+19.8% ± 2.6** | 16.3% – 23.7% | 21.2, 21.1, 18.3, 16.1, 22.6 |
 
 Positive-gap matched rows only (random forest):
 
 | Weighting | Composition MAE | System MAE | Relative change | 95% cluster CI |
 |---|---:|---:|---:|---|
-| `row` | 0.3697 | 0.4856 | +31.3% ± 3.7 | 26.1% – 37.2% |
-| `system_equal` | 0.5548 | 0.6113 | +10.2% ± 2.9 | 6.8% – 14.0% |
-| `inverse_log` | 0.4703 | 0.5542 | +17.9% ± 3.2 | 13.9% – 22.2% |
+| `row` | 0.3702 | 0.4842 | +30.8% ± 3.4 | 25.6% – 36.4% |
+| `system_equal` | 0.5551 | 0.6097 | +9.9% ± 2.6 | 6.5% – 13.6% |
+| `inverse_log` | 0.4707 | 0.5527 | +17.4% ± 2.9 | 13.4% – 21.7% |
 
 Other models (matched rows, relative change, 5-seed mean):
 
@@ -49,7 +49,7 @@ Other models (matched rows, relative change, 5-seed mean):
 |---|---:|---:|---:|
 | median | 0.0% | 0.0% | 0.0% |
 | ridge | +2.1% | +1.4% | +1.7% |
-| forest | **+26.8%** | **+16.2%** | +20.3% |
+| forest | **+26.2%** | **+15.7%** | +19.8% |
 | boosting | +6.1% | +3.7% | +4.6% |
 
 The effect is specific to the forest; ridge and boosting are barely sensitive
@@ -61,17 +61,17 @@ overlap.
 
 | Protocol | Model | `row` | `system_equal` | `inverse_log` |
 |---|---|---:|---:|---:|
-| composition | forest | 0.4293 ± 0.0055 | 0.4589 ± 0.0054 | 0.4510 ± 0.0055 |
-| composition | boosting | 0.5795 ± 0.0040 | 0.6014 ± 0.0042 | 0.5957 ± 0.0041 |
+| composition | forest | 0.4292 ± 0.0052 | 0.4588 ± 0.0051 | 0.4510 ± 0.0051 |
+| composition | boosting | 0.5795 ± 0.0042 | 0.6014 ± 0.0043 | 0.5957 ± 0.0042 |
 | composition | ridge | 0.8100 ± 0.0024 | 0.8370 ± 0.0028 | 0.8301 ± 0.0027 |
 | composition | median | 0.9760 | 0.9758 | 0.9760 |
-| system | forest | 0.4536 ± 0.0033 | 0.4667 ± 0.0022 | 0.4633 ± 0.0025 |
-| system | boosting | 0.5875 ± 0.0047 | 0.6034 ± 0.0048 | 0.5992 ± 0.0048 |
+| system | forest | 0.4536 ± 0.0031 | 0.4669 ± 0.0022 | 0.4634 ± 0.0024 |
+| system | boosting | 0.5876 ± 0.0050 | 0.6034 ± 0.0050 | 0.5992 ± 0.0050 |
 | system | ridge | 0.8137 ± 0.0025 | 0.8378 ± 0.0022 | 0.8317 ± 0.0023 |
 | system | median | 0.9760 | 0.9758 | 0.9760 |
 
 Seed `18012019` reproduces `runs/baseline_check` exactly (forest composition
-row-weighted MAE 0.421018, system 0.451903 eV).
+row-weighted MAE 0.421418, system 0.452132 eV).
 
 ### Model ranking
 
@@ -89,7 +89,7 @@ Over 5 seeds × 4,604 rows × 2 protocols = 46,040 predictions per model:
 | median | 0 | 0 |
 | ridge | 3,978 (17.3%), min −2.03 eV, mean magnitude 0.37 | 3,984 (17.3%), min −2.08 eV |
 | forest | 0 | 0 |
-| boosting | 3,380 (14.7%), min −0.47 eV | 3,349 (14.6%), min −0.50 eV |
+| boosting | 3,379 (14.7%), min −0.47 eV | 3,349 (14.5%), min −0.50 eV |
 
 The forest cannot predict below zero because every leaf average is of
 non-negative labels; that is an accidental constraint, not a physics prior.
@@ -127,7 +127,7 @@ much: the matched-row set is enriched in the large systems.
 
 ## Phase 1A · baseline and environment
 
-- `python -m pytest -q`: **30 passed** (15 original + 15 new).
+- `python -m pytest -q`: **37 passed** (full suite on the current tree).
 - `scripts/check_run.py runs/baseline_check`: verified 4,604 held-out rows,
   group assignments and 16 MAEs for each protocol.
 - Reference comparison: median identical, ridge max diff 1.2e-14, boosting
@@ -153,7 +153,7 @@ much: the matched-row set is enriched in the large systems.
   `docs/phase1_literature.md`.
 - The leakage numbers are from one seed's fold assignment; they are
   descriptive diagnostics, not bootstrap-estimated.
-- No causal claim that *only* system size causes the +27% → +16% drop; the
+- No causal claim that *only* system size causes the +26% → +16% drop; the
   positive-only gap (31% → 10%) suggests the zero-gap/metallic rows and system
   composition interact, and that is an open question.
 - Not tested: other feature sets, hyperparameters, neural models, or external

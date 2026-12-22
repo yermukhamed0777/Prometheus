@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.2.0 — Phase 2 (mechanism, neural/hurdle baselines, external CSV audit)
+
+### Added
+- `src/prometheus_gap/mechanism.py`: pre-registered cardinality buckets
+  (`n_s = 1`, `2-4`, `5-15`, `>15`) with `comp` and `chemsys` MAE per bucket
+  for all records and `Eg > 0` records; leave-top-k-systems-out concentration
+  curve for `k = 0..25`; per-system leverage ledger for the row-weighted
+  penalty. The contribution identity sums to the directly computed paired
+  delta.
+- `scripts/phase2_study.py`: five-seed Phase 2 study writing `mechanism.json`,
+  `predictions.csv` and the standard `summary.json` (six models).
+- Baselines `mlp` (`StandardScaler` + scikit-learn `MLPRegressor(64, 32)`,
+  `max_iter=300`, no validation split inside training folds) and `hurdle`
+  (`HurdleRegressor`: training-fold scaler, logistic `Eg > 0` classifier,
+  random forest on positive training targets, majority-class fallback).
+- `prometheus-gap audit --csv PATH --formula-col NAME --target-col NAME`
+  (defaults `formula`, `target`) with per-line formula validation errors.
+  Omitting `--csv` keeps the fingerprinted benchmark path unchanged.
+- `docs/second-lab.md`, `docs/phase2_results.md`,
+  `docs/phase2_mechanism.png`, `scripts/figure_phase2.py`.
+- `scripts/regen_reference.py`: rebuilds `docs/reference.json` from a baseline
+  run and records `_provenance`.
+- Tests for singleton zero in-system neighbors, held-out target invariance for
+  all six models, inside-fold hurdle scaling, single-class hurdle folds,
+  external-CSV CLI validation and cardinality counts.
+
+### Reference regeneration (transparent record)
+`docs/reference.json` was stale: current code on both the local environment
+(Python 3.12.13, pymatgen 2026.10.24) and the pinned Ubuntu CI environment
+(Python 3.13.9, pymatgen 2026.5.4) produced identical forest/boosting MAEs
+(e.g. `composition/all/forest = 0.421018`), while the old reference held
+`0.421230`. `median` and `ridge` agreed to ~1e-14 because they do not depend
+on tree randomness; the stale forest/boosting values were produced by an
+earlier revision, not by a cross-platform/version effect. The reference was
+regenerated on a clean v0.2.0 working tree so that `_provenance` records the
+actual Phase 2 code commit SHA, contains all six current models, and differs
+from the old file by at most `2.559e-3 eV` on MAE and `5.193e-3 eV` on RMSE
+(`system/seen_in_composition_split/forest`). The CI tolerance is `1e-5 eV`
+(entry listing threshold `1e-6 eV`) for deterministic models; only `mlp` has a
+documented `1e-3 eV` platform-BLAS bound.
+
+### Preserved
+- `prometheus-gap run`, `scripts/check_run.py`, the pinned checksum path and
+  all Phase 1 study outputs remain compatible. `scripts/check_study.py`
+  derives model columns from the predictions header, so four-model Phase 1 and
+  six-model Phase 2 bundles both verify.
+
+### Known limitations
+- No external literature novelty claims are made; the MatFold full text is
+  still required before such claims.
+- The matched positive singleton bucket has only 58 rows (`δ = -0.150 eV`,
+  noisy); see `docs/second-lab.md`.
+
 ## 0.1.0 — Phase 1 (generalization, weighting, leakage)
 
 ### Added

@@ -30,9 +30,13 @@ jobs:
           import json
           from pathlib import Path
 
-          # Cross-platform forest splits can flip on near-ties. check_run.py already
-          # verifies internal MAEs to 1e-12; this step reports the drift honestly.
-          TOLERANCE_EV = 1e-2
+          # Strict cross-platform check against the regenerated reference
+          # (see CHANGELOG.md and docs/reference.json _provenance).
+          # Deterministic models (median, ridge, forest, boosting, hurdle) hold
+          # to 1e-5 eV. The MLP's 300 Adam/ReLU epochs touch platform BLAS
+          # kernels, so only that model gets the documented 1e-3 eV bound.
+          TOLERANCE_EV = 1e-5
+          MODEL_TOLERANCE_EV = {"mlp": 1e-3}
           reference = json.loads(Path("docs/reference.json").read_text(encoding="utf-8"))
           produced = json.loads(Path("runs/ci_baseline/summary.json").read_text(encoding="utf-8"))
           worst = 0.0
@@ -43,18 +47,20 @@ jobs:
                       seen = produced["protocols"][protocol]["slices"][slice_name]["models"][model]
                       diff = abs(seen["mae_eV"] - metrics["mae_eV"])
                       worst = max(worst, diff)
-                      if diff > 1e-4:
+                      if diff > 1e-6:
                           differences.append(
                               f"{protocol}/{slice_name}/{model}: "
                               f"{seen['mae_eV']:.6f} vs {metrics['mae_eV']:.6f} (diff {diff:.2e})"
                           )
-                      if diff > TOLERANCE_EV:
+                      tolerance = MODEL_TOLERANCE_EV.get(model, TOLERANCE_EV)
+                      if diff > tolerance:
                           raise SystemExit(
                               f"MAE mismatch {protocol}/{slice_name}/{model}: "
-                              f"{seen['mae_eV']} vs {metrics['mae_eV']}"
+                              f"{seen['mae_eV']} vs {metrics['mae_eV']} "
+                              f"(bound {tolerance:g} eV)"
                           )
           print(f"Worst MAE difference from reference: {worst:.3e} eV")
-          print(f"{len(differences)} MAE entries differ by more than 1e-4 eV:")
+          print(f"{len(differences)} MAE entries differ by more than 1e-6 eV:")
           for line in differences:
               print("  " + line)
           PY

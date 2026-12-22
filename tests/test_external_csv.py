@@ -60,9 +60,33 @@ def test_singletons_have_no_in_system_training_neighbour():
     output = evaluate(materials, y)
     for folds, _, _ in output.values():
         for index in (0, 1, 2, 3):
-            in_fold = (folds == folds[index]) & (systems == systems[index])
-            assert int(in_fold.sum()) == 1  # the singleton itself
+            same_fold = folds == folds[index]
+            in_system = systems == systems[index]
+            # The only same-fold, same-system row is the held-out singleton itself.
+            assert int((same_fold & in_system).sum()) == 1
+            training_rows = same_fold & in_system & (np.arange(len(y)) != index)
+            assert int(training_rows.sum()) == 0
     assert not output["system"][1].any()
+
+
+def test_held_out_targets_never_change_their_own_predictions():
+    rng = np.random.default_rng(0)
+    formulas = []
+    for left, right in (("Si", "Ge"), ("Al", "Ga"), ("In", "As"), ("Cd", "Te"), ("Zn", "S")):
+        formulas += [f"{left}{1 - x:.3f}{right}{x:.3f}" for x in np.arange(0.15, 0.95, 0.15)]
+    y = rng.uniform(0.0, 2.0, len(formulas))
+    y[::4] = 0.0
+    materials = list(map(describe, formulas))
+    baseline = evaluate(materials, y, seed=18012019)
+    for protocol, (folds, _, predictions) in baseline.items():
+        held_out = folds == 0
+        tampered = y.copy()
+        tampered[held_out] += 7.0
+        changed = evaluate(materials, tampered, seed=18012019)[protocol][2]
+        for model, values in predictions.items():
+            # Validation targets of fold 0 were altered; fold-0 predictions for every
+            # model (including scaler and hurdle stages) must be bit-identical.
+            assert np.array_equal(values[held_out], changed[model][held_out]), (protocol, model)
 
 
 def test_hurdle_stages_use_training_rows_only():
@@ -72,6 +96,7 @@ def test_hurdle_stages_use_training_rows_only():
     model = HurdleRegressor().fit(x, y)
     assert model.scaler_.mean_ == pytest.approx(x.mean(axis=0))
     assert model.scaler_.scale_ == pytest.approx(x.std(axis=0))
+    assert model.scaler_.n_samples_seen_ == len(x)
     base = model.predict(x[:5])
     assert np.isfinite(base).all()
     assert np.allclose(model.predict(x[:5]), base)  # no state drift on repeated predict

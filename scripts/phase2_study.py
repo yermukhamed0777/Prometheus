@@ -14,9 +14,11 @@ from pathlib import Path
 
 import numpy as np
 
-from prometheus_gap import analysis, dataset, mechanism
-from prometheus_gap.chemistry import describe
+from prometheus_gap import analysis, dataset, mechanism, study
+from prometheus_gap.chemistry import FEATURES, describe
+from prometheus_gap.cli import environment
 from prometheus_gap.experiment import FOLDS, evaluate
+from prometheus_gap.leakage import leakage_report
 
 SEEDS = (18012019, 42, 101, 2024, 7777)
 MODELS = ("median", "ridge", "forest", "boosting", "mlp", "hurdle")
@@ -39,11 +41,16 @@ def run(out: Path):
     materials = list(map(describe, formulas))
     systems = np.array([m.system for m in materials])
     reports = []
+    standard_reports = []
     with (out / "predictions.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=PREDICTIONS_COLUMNS)
         writer.writeheader()
         for seed in SEEDS:
             output = evaluate(materials, y, seed)
+            standard_report, _, _ = study._seed_report(
+                materials, y, systems, seed, analysis.N_BOOT, output=output
+            )
+            standard_reports.append(standard_report)
             masks = analysis.slice_masks(y, output["composition"][1])
             predictions = {name: entry[2] for name, entry in output.items()}
             selections = {
@@ -113,6 +120,26 @@ def run(out: Path):
                 ),
                 flush=True,
             )
+    aggregate = study._aggregate_seed_reports(standard_reports)
+    for entry in standard_reports:
+        study._strip_samples(entry["paired"])
+    summary = {
+        "task": "matbench_expt_gap / Phase 2 six-model mechanism study",
+        "csv_sha256": dataset.CSV_SHA,
+        "environment": environment(),
+        "seeds": list(SEEDS),
+        "fold_count": FOLDS,
+        "features": FEATURES,
+        "weightings": list(analysis.WEIGHTINGS),
+        "bootstrap": {"n_boot": analysis.N_BOOT, "cluster": "chemical_system"},
+        "system_statistics": analysis.system_statistics(systems),
+        "leakage": leakage_report(materials, y),
+        "per_seed": standard_reports,
+        "aggregate": aggregate,
+    }
+    (out / "summary.json").write_text(
+        json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+    )
     (out / "mechanism.json").write_text(
         json.dumps(
             {"seeds": SEEDS, "models": MODELS, "fold_count": FOLDS, "reports": reports},

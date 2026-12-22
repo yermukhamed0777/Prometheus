@@ -34,3 +34,7 @@ Equal ratios make the inputs indistinguishable to this model. Differences might 
 6. For the paired comparison, select the rows where another ratio of the same elements occurred in the composition training fold. Score those exact rows under both protocols. Other training rows change too, so this is descriptive. One seed gives no confidence interval.
 
 These are exploratory custom splits. Avoid comparing their scores directly with entries on the Matbench leaderboard. Repeated experiments on these folds can overfit model choices. Use nested training-only validation and an untouched external set for future claims.
+
+## Placement in the literature
+
+We do not claim novelty for holding out by chemical system instead of by composition. Grouped cross-validation is an established protocol, and [MatFold](https://doi.org/10.1039/D4DD00250D) (Witman & Schindler, *Digital Discovery*, 2025, 4, 625–635) explicitly develops out-of-distribution evaluation over composition and structure holdouts. Prometheus uses the same grouping idea to isolate a different question: how the aggregation weight interacts with chemical-system size. Its contribution is a cardinality-stratified diagnostic (`MAE_row` versus `MAE_sys` by cluster size `n_s`), a top-k solid-solution leverage concentration curve, and hurdle zero-inflation controls that explain why sample-weighted cross-validation metrics inflate apparent out-of-distribution penalties by roughly a factor of three.

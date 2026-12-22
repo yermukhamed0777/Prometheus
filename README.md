@@ -36,12 +36,18 @@ python scripts/check_study.py runs/phase1_multiseed
 python scripts/figure_phase1.py
 ```
 
-Run `python -m prometheus_gap` with the same arguments if the console script is outside your PATH. To test the original archive independently, use `prometheus-gap fetch --data data/upstream.csv`. An existing file is verified and left in place. Once the data is cached, training and analysis work offline.
+`python -m prometheus_gap` is the recommended cross-platform invocation, and the Windows-safe alternative when application-control policy blocks the generated `prometheus-gap.exe`:
+
+```sh
+python -m prometheus_gap run
+```
+
+The console script `prometheus-gap` accepts the same arguments when it is available. To test the original archive independently, use `prometheus-gap fetch --data data/upstream.csv`. An existing file is verified and left in place. Once the data is cached, training and analysis work offline.
 
 - [Methods and sources](docs/methods.md) explain the three repeated compositions, split design and data limitations.
 - [Reference summary](docs/reference.json) includes fold metrics, environment versions and the input checksum.
 - [Phase 1 findings](docs/phase1_findings.md) report the multi-seed weighting study and leakage audit; [maths guide](docs/phase1_math_guide.md), [literature check](docs/phase1_literature.md), [professor brief](docs/professor_brief.md) and [roadmap](docs/roadmap.md) accompany it.
-- [Changelog](CHANGELOG.md) records what changed in v0.1.0.
+- [Changelog](CHANGELOG.md) records what changed in v0.2.0.
 - `runs/baseline/predictions.csv` has one row per record per protocol. Columns after `gap_eV` are model predictions in eV. Row and fold IDs start at zero.
 - `runs/baseline/summary.json` contains your run. Use `--out runs/another-name` to keep a separate run.
 

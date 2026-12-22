@@ -3,11 +3,13 @@
 from collections import defaultdict
 
 import numpy as np
+from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
-from sklearn.linear_model import Ridge
+from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.model_selection import GroupKFold, KFold
+from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
@@ -16,12 +18,65 @@ SEED = 18012019
 FOLDS = 5
 
 
+class HurdleRegressor(RegressorMixin, BaseEstimator):
+    """Two-stage baseline: metal/non-metal classifier, then a gap regressor.
+
+    Stage one predicts ``y > 0``; stage two fits only on positive training
+    targets. Both stages and the scaler are fit inside :meth:`fit` on the
+    training fold alone, so no validation target touches preprocessing.
+    """
+
+    def __init__(self, seed=SEED):
+        self.seed = seed
+
+    def fit(self, x, y):
+        y = np.asarray(y, dtype=float)
+        positive = y > 0
+        self.scaler_ = StandardScaler().fit(x)
+        scaled = self.scaler_.transform(x)
+        self.majority_ = bool(positive.mean() >= 0.5)
+        self.classifier_ = None
+        if positive.any() and not positive.all():
+            self.classifier_ = LogisticRegression(max_iter=2000, class_weight="balanced")
+            self.classifier_.fit(scaled, positive)
+        self.regressor_ = None
+        if positive.any():
+            self.regressor_ = RandomForestRegressor(
+                n_estimators=100, random_state=self.seed, n_jobs=1
+            )
+            self.regressor_.fit(scaled[positive], y[positive])
+        return self
+
+    def predict(self, x):
+        scaled = self.scaler_.transform(x)
+        if self.classifier_ is None:
+            is_positive = np.full(len(scaled), self.majority_ and self.regressor_ is not None)
+        else:
+            is_positive = self.classifier_.predict(scaled).astype(bool)
+        output = np.zeros(len(scaled), dtype=float)
+        if self.regressor_ is not None and is_positive.any():
+            output[is_positive] = self.regressor_.predict(scaled[is_positive])
+        return output
+
+
 def models(seed=SEED):
     return {
         "median": DummyRegressor(strategy="median"),
         "ridge": make_pipeline(StandardScaler(), Ridge(alpha=10.0)),
         "forest": RandomForestRegressor(n_estimators=100, random_state=seed, n_jobs=1),
         "boosting": GradientBoostingRegressor(n_estimators=100, random_state=seed),
+        "mlp": make_pipeline(
+            StandardScaler(),
+            MLPRegressor(
+                hidden_layer_sizes=(64, 32),
+                alpha=1e-4,
+                learning_rate_init=1e-3,
+                max_iter=300,
+                tol=1e-4,
+                random_state=seed,
+            ),
+        ),
+        "hurdle": HurdleRegressor(seed=seed),
     }
 
 

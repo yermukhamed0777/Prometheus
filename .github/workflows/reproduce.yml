@@ -1,0 +1,60 @@
+name: Reference reproduction
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.9"
+      - name: Install the reference environment
+        run: |
+          python -m pip install ".[dev]" \
+            numpy==2.3.5 scipy==1.16.3 scikit-learn==1.7.2 \
+            pymatgen==2026.5.4 pymatgen-core==2026.7.31 threadpoolctl==3.5.0
+      - name: Fetch the fingerprinted dataset
+        run: prometheus-gap fetch
+      - name: Run both grouped protocols
+        run: prometheus-gap run --out runs/ci_baseline
+      - name: Verify held-out assignments and pooled MAEs
+        run: python scripts/check_run.py runs/ci_baseline
+      - name: Compare MAEs with docs/reference.json
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          # Cross-platform forest splits can flip on near-ties. check_run.py already
+          # verifies internal MAEs to 1e-12; this step reports the drift honestly.
+          TOLERANCE_EV = 1e-2
+          reference = json.loads(Path("docs/reference.json").read_text(encoding="utf-8"))
+          produced = json.loads(Path("runs/ci_baseline/summary.json").read_text(encoding="utf-8"))
+          worst = 0.0
+          differences = []
+          for protocol, block in reference["protocols"].items():
+              for slice_name, slice_block in block["slices"].items():
+                  for model, metrics in slice_block["models"].items():
+                      seen = produced["protocols"][protocol]["slices"][slice_name]["models"][model]
+                      diff = abs(seen["mae_eV"] - metrics["mae_eV"])
+                      worst = max(worst, diff)
+                      if diff > 1e-4:
+                          differences.append(
+                              f"{protocol}/{slice_name}/{model}: "
+                              f"{seen['mae_eV']:.6f} vs {metrics['mae_eV']:.6f} (diff {diff:.2e})"
+                          )
+                      if diff > TOLERANCE_EV:
+                          raise SystemExit(
+                              f"MAE mismatch {protocol}/{slice_name}/{model}: "
+                              f"{seen['mae_eV']} vs {metrics['mae_eV']}"
+                          )
+          print(f"Worst MAE difference from reference: {worst:.3e} eV")
+          print(f"{len(differences)} MAE entries differ by more than 1e-4 eV:")
+          for line in differences:
+              print("  " + line)
+          PY

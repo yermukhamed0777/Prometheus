@@ -7,9 +7,11 @@ import platform
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from . import dataset
+from . import analysis, dataset
 from .chemistry import FEATURES, describe
 from .experiment import FOLDS, SEED, audit, evaluate, summarize
+from .leakage import leakage_report
+from .study import run_study
 
 
 def environment():
@@ -94,9 +96,21 @@ def main(argv=None):
         "--mirror", action="store_true", help="Use pinned CSV instead of archive"
     )
     check = actions.add_parser("audit", help="Identify equivalent formulas and split overlap")
+    check.add_argument("--out", type=Path, default=None, help="Also write the audit JSON here")
     train = actions.add_parser("run", help="Run both grouped evaluations")
     train.add_argument("--out", type=Path, default=Path("runs/baseline"))
-    for sub in [fetch, check, train]:
+    study = actions.add_parser(
+        "study", help="Phase 1: multi-seed weighting and cluster-bootstrap study"
+    )
+    study.add_argument("--out", type=Path, default=Path("runs/phase1_multiseed"))
+    study.add_argument(
+        "--seeds",
+        type=int,
+        default=len(analysis.STUDY_SEEDS),
+        help=f"Use the first N predeclared seeds (max {len(analysis.STUDY_SEEDS)})",
+    )
+    study.add_argument("--n-boot", type=int, default=analysis.N_BOOT)
+    for sub in [fetch, check, train, study]:
         sub.add_argument("--data", type=Path, default=dataset.DEFAULT)
     args = parser.parse_args(argv)
     try:
@@ -105,7 +119,24 @@ def main(argv=None):
             print(f"Verified {args.data}")
         elif args.action == "audit":
             formulas, y = dataset.load(args.data)
-            print(json.dumps(audit(list(map(describe, formulas)), y), indent=2))
+            materials = list(map(describe, formulas))
+            report = audit(materials, y)
+            report["leakage"] = leakage_report(materials, y)
+            text = json.dumps(report, indent=2, allow_nan=False)
+            if args.out is not None:
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                args.out.write_text(text + "\n", encoding="utf-8")
+            print(text)
+        elif args.action == "study":
+            if not 1 <= args.seeds <= len(analysis.STUDY_SEEDS):
+                parser.error(f"--seeds must be between 1 and {len(analysis.STUDY_SEEDS)}")
+            run_study(
+                args.data,
+                args.out,
+                analysis.STUDY_SEEDS[: args.seeds],
+                n_boot=args.n_boot,
+                environment=environment(),
+            )
         else:
             run(args.data, args.out)
     except (ValueError, OSError, KeyError) as error:

@@ -16,18 +16,18 @@ SEED = 18012019
 FOLDS = 5
 
 
-def models():
+def models(seed=SEED):
     return {
         "median": DummyRegressor(strategy="median"),
         "ridge": make_pipeline(StandardScaler(), Ridge(alpha=10.0)),
-        "forest": RandomForestRegressor(n_estimators=100, random_state=SEED, n_jobs=1),
-        "boosting": GradientBoostingRegressor(n_estimators=100, random_state=SEED),
+        "forest": RandomForestRegressor(n_estimators=100, random_state=seed, n_jobs=1),
+        "boosting": GradientBoostingRegressor(n_estimators=100, random_state=seed),
     }
 
 
-def grouped_folds(groups):
+def grouped_folds(groups, seed=SEED):
     groups = np.asarray(groups)
-    cv = GroupKFold(n_splits=FOLDS, shuffle=True, random_state=SEED)
+    cv = GroupKFold(n_splits=FOLDS, shuffle=True, random_state=seed)
     for train, test in cv.split(groups, groups=groups):
         if set(groups[train]).intersection(groups[test]):
             raise RuntimeError("Train/test group overlap")
@@ -70,7 +70,7 @@ def scores(y, pred):
     }
 
 
-def evaluate(materials, y):
+def evaluate(materials, y, seed=SEED):
     x = np.array([m.features for m in materials])
     keys = np.array([m.key for m in materials])
     systems = np.array([m.system for m in materials])
@@ -78,14 +78,14 @@ def evaluate(materials, y):
     for protocol, groups in (("composition", keys), ("system", systems)):
         folds = np.full(len(y), -1)
         seen = np.zeros(len(y), dtype=bool)
-        predictions = {name: np.full(len(y), np.nan) for name in models()}
-        for fold, (train, test) in enumerate(grouped_folds(groups)):
+        predictions = {name: np.full(len(y), np.nan) for name in models(seed)}
+        for fold, (train, test) in enumerate(grouped_folds(groups, seed)):
             if np.intersect1d(keys[train], keys[test]).size or (folds[test] >= 0).any():
                 raise RuntimeError("Composition overlap or repeated test row")
             folds[test] = fold
             seen[test] = np.isin(systems[test], systems[train])
             with threadpool_limits(limits=1):
-                for name, model in models().items():
+                for name, model in models(seed).items():
                     model.fit(x[train], y[train])
                     predictions[name][test] = model.predict(x[test])
         if (folds < 0).any() or not np.isfinite(list(predictions.values())).all():

@@ -6,7 +6,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import numpy as np
 
@@ -19,6 +19,9 @@ MIRROR = (
 )
 CSV_SHA = "db705b656ae2cae36d7e9145d73c1f447ea8818c8a8719994004e0d842fbe5f0"
 COLUMNS = ["composition", "gap expt"]
+# The Materials Project archive answers HTTP 403 to urllib's default
+# "Python-urllib" agent; identifying the client explicitly is enough.
+USER_AGENT = "prometheus-gap/0.1"
 
 
 def verified_csv(raw: bytes) -> bytes:
@@ -45,7 +48,8 @@ def fetch(path: Path, mirror: bool = False) -> None:
     if path.exists():
         verified_csv(path.read_bytes())
         return
-    with urlopen(MIRROR if mirror else ARCHIVE, timeout=45) as response:
+    request = Request(MIRROR if mirror else ARCHIVE, headers={"User-Agent": USER_AGENT})
+    with urlopen(request, timeout=45) as response:
         raw = response.read(2_000_000)
     clean = verified_csv(raw) if mirror else convert_archive(raw)
     path.parent.mkdir(parents=True, exist_ok=True)

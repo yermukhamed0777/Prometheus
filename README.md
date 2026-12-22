@@ -10,6 +10,10 @@ For Si₀.₈Ge₀.₂, the dataset reports 1.10 eV. A random forest trained wit
 
 The aggregate result hides large misses. On unseen systems, the forest predicted 2.05 eV for BeO against a dataset label of 10.39 eV. Formula inputs cannot describe crystal structure, defects or measurement conditions. Use this benchmark to study generalization and failure modes.
 
+**Phase 1 update.** Across five predeclared seeds the 27% rise replicates (mean **+26.8%**, 95% cluster-bootstrap CI 22.7–31.5%). Weighting every chemical system equally instead lowers it to **+16.2%** (CI 13.0–19.7%). The model ranking does not change. See [Phase 1 findings](docs/phase1_findings.md).
+
+![Weighting changes the size of the unseen-system penalty](docs/phase1_weighting.png)
+
 ## Reproduce the experiment
 
 Use a Python 3.11–3.13 virtual environment. In the project root, run the following commands. The first fetch uses an explicitly selected, checksum-verified CSV mirror. No GPU, API key or hosted model is required.
@@ -24,10 +28,20 @@ python scripts/figure.py
 python -m pytest -q
 ```
 
+Phase 1 adds a multi-seed study (about 8 minutes on one CPU core) and an independent verifier:
+
+```sh
+prometheus-gap study --seeds 5 --out runs/phase1_multiseed
+python scripts/check_study.py runs/phase1_multiseed
+python scripts/figure_phase1.py
+```
+
 Run `python -m prometheus_gap` with the same arguments if the console script is outside your PATH. To test the original archive independently, use `prometheus-gap fetch --data data/upstream.csv`. An existing file is verified and left in place. Once the data is cached, training and analysis work offline.
 
 - [Methods and sources](docs/methods.md) explain the three repeated compositions, split design and data limitations.
 - [Reference summary](docs/reference.json) includes fold metrics, environment versions and the input checksum.
+- [Phase 1 findings](docs/phase1_findings.md) report the multi-seed weighting study and leakage audit; [maths guide](docs/phase1_math_guide.md), [literature check](docs/phase1_literature.md), [professor brief](docs/professor_brief.md) and [roadmap](docs/roadmap.md) accompany it.
+- [Changelog](CHANGELOG.md) records what changed in v0.1.0.
 - `runs/baseline/predictions.csv` has one row per record per protocol. Columns after `gap_eV` are model predictions in eV. Row and fold IDs start at zero.
 - `runs/baseline/summary.json` contains your run. Use `--out runs/another-name` to keep a separate run.
 

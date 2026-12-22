@@ -27,19 +27,19 @@
   external-CSV CLI validation and cardinality counts.
 
 ### Reference regeneration (transparent record)
-`docs/reference.json` was stale: current code on both the local environment
-(Python 3.12.13, pymatgen 2026.10.24) and the pinned Ubuntu CI environment
-(Python 3.13.9, pymatgen 2026.5.4) produced identical forest/boosting MAEs
-(e.g. `composition/all/forest = 0.421018`), while the old reference held
-`0.421230`. `median` and `ridge` agreed to ~1e-14 because they do not depend
-on tree randomness; the stale forest/boosting values were produced by an
-earlier revision, not by a cross-platform/version effect. The reference was
-regenerated on a clean v0.2.0 working tree so that `_provenance` records the
-actual Phase 2 code commit SHA, contains all six current models, and differs
-from the old file by at most `2.559e-3 eV` on MAE and `5.193e-3 eV` on RMSE
-(`system/seen_in_composition_split/forest`). The CI tolerance is `1e-5 eV`
-(entry listing threshold `1e-6 eV`) for deterministic models; only `mlp` has a
-documented `1e-3 eV` platform-BLAS bound.
+`docs/reference.json` was regenerated on a clean v0.2.0 working tree
+(Windows, Python 3.12.13, pymatgen 2026.10.24) so `_provenance` records the
+actual Phase 2 code commit SHA and the file contains all six current models.
+The previous values matched the old pinned Ubuntu environment (pymatgen
+2026.5.4; e.g. `composition/all/forest = 0.421018`), whereas pymatgen
+2026.10.24 produces `0.421230`: computed descriptors shift slightly between
+pymatgen releases, moving forest/boosting MAEs by up to `2.559e-3 eV` on MAE
+and `5.193e-3 eV` on RMSE (`system/seen_in_composition_split/forest`).
+`median` and `ridge` are effectively unchanged. Aligning the reference CI pins
+to pymatgen 2026.10.24 / pymatgen-core 2026.12.15 makes Ubuntu 24.04 / Python
+3.13.9 reproduce the new file bit-for-bit (worst MAE difference `0.000e+00 eV`,
+0 entries above `1e-6 eV`). The strict `1e-5 eV` tolerance therefore applies
+to all six models, including `mlp`, with no per-model exception.
 
 ### Preserved
 - `prometheus-gap run`, `scripts/check_run.py`, the pinned checksum path and

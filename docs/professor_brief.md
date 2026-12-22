@@ -30,12 +30,12 @@ in training data and in the error average**, rather than on the model itself?
 
 | Weighting of the error average | Composition split MAE | System split MAE | Error increase |
 |---|---:|---:|---:|
-| Equal weight per record (standard) | 0.323 eV | 0.410 eV | **+26.8%** (95% CI 22.7–31.5%) |
-| Equal weight per chemical system | 0.375 eV | 0.436 eV | **+16.2%** (95% CI 13.0–19.7%) |
-| Inverse-log system size | 0.353 eV | 0.425 eV | +20.3% (16.9–24.3%) |
+| Equal weight per record (standard) | 0.324 eV | 0.409 eV | **+26.2%** (95% CI 22.1–31.0%) |
+| Equal weight per chemical system | 0.375 eV | 0.434 eV | **+15.7%** (95% CI 12.6–19.2%) |
+| Inverse-log system size | 0.353 eV | 0.423 eV | +19.8% (16.3–23.7%) |
 
 The ranking (forest > boosting > ridge > median) never changes. Positive-gap
-rows only: +31.3% → +10.2% between row and system-equal weighting. The
+rows only: +30.8% → +9.9% between row and system-equal weighting. The
 headline 27% → 17% observation reproduces on all five seeds.
 
 **Mechanism we can already measure.** In the "unseen system" split, 62.7% of

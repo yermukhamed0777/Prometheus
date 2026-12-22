@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 WEIGHTINGS = ("row", "system_equal", "inverse_log")
-MODELS = ("median", "ridge", "forest", "boosting")
+MODELS = None  # derived from the predictions.csv header
 SLICES = ("all", "positive", "zero", "seen_in_composition_split")
 TOL = 1e-9
 
@@ -52,9 +52,14 @@ def close(a, b):
 
 
 def verify(folder: Path):
+    global MODELS
     report = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
     with (folder / "predictions.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
+    fixed = {"seed", "protocol", "row", "formula", "system", "fold", "system_seen", "gap_eV"}
+    MODELS = tuple(name for name in rows[0] if name not in fixed)
+    if not MODELS:
+        raise ValueError("No model prediction columns found")
     seeds = report["seeds"]
     fold_count = report["fold_count"]
     n_rows = None

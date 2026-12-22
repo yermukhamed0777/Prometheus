@@ -23,8 +23,9 @@ from .leakage import leakage_report
 PAIRED_SLICES = ("matched", "positive")
 
 
-def _seed_report(materials, y, systems, seed, n_boot):
-    output = evaluate(materials, y, seed)
+def _seed_report(materials, y, systems, seed, n_boot, output=None):
+    if output is None:
+        output = evaluate(materials, y, seed)
     masks = analysis.slice_masks(y, output["composition"][1])
     predictions = {name: entry[2] for name, entry in output.items()}
     report = {

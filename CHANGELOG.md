@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.2.0 — Phase 2 (mechanism, neural/hurdle baselines, external CSV audit)
+
+### Added
+- `src/prometheus_gap/mechanism.py`: pre-registered cardinality buckets
+  (`n_s = 1`, `2-4`, `5-15`, `>15`) with `comp` and `chemsys` MAE per bucket
+  for all records and `Eg > 0` records; leave-top-k-systems-out concentration
+  curve for `k = 0..25`; per-system leverage ledger for the row-weighted
+  penalty. The contribution identity sums to the directly computed paired
+  delta.
+- `scripts/phase2_study.py`: five-seed Phase 2 study writing `mechanism.json`,
+  `predictions.csv` and the standard `summary.json` (six models).
+- Baselines `mlp` (`StandardScaler` + scikit-learn `MLPRegressor(64, 32)`,
+  `max_iter=300`, no validation split inside training folds) and `hurdle`
+  (`HurdleRegressor`: training-fold scaler, logistic `Eg > 0` classifier,
+  random forest on positive training targets, majority-class fallback).
+- `prometheus-gap audit --csv PATH --formula-col NAME --target-col NAME`
+  (defaults `formula`, `target`) with per-line formula validation errors.
+  Omitting `--csv` keeps the fingerprinted benchmark path unchanged.
+- `docs/second-lab.md`, `docs/phase2_results.md`,
+  `docs/phase2_mechanism.png`, `scripts/figure_phase2.py`.
+- `scripts/regen_reference.py`: rebuilds `docs/reference.json` from a baseline
+  run and records `_provenance`.
+- Tests for singleton zero in-system neighbors, held-out target invariance for
+  all six models, inside-fold hurdle scaling, single-class hurdle folds,
+  external-CSV CLI validation and cardinality counts.
+
+### Reference regeneration (transparent record)
+`docs/reference.json` was regenerated on a clean v0.2.0 working tree
+(Windows, Python 3.12.13, pymatgen 2026.10.24) so `_provenance` records the
+actual Phase 2 code commit SHA and the file contains all six current models.
+The previous values matched the old pinned Ubuntu environment (pymatgen
+2026.5.4; e.g. `composition/all/forest = 0.421018`). Two effects account for
+the difference. First, computed descriptors shift slightly between pymatgen
+2026.5.4 and 2026.10.24 (to `0.421230`). Second, `chemistry.describe` now
+accumulates with `math.fsum` and rounds fractions to 10 decimals so descriptor
+floats are independent of BLAS/CPU reduction order; that changes the all-model
+MAE surface by at most `1.780e-3 eV` (44 cells above `1e-6 eV`, forest/boosting
+only), with final `composition/all/forest = 0.421418`. The initial regeneration
+before the deterministic rewrite differed from the stale reference by up to
+`2.559e-3 eV` in MAE and `5.193e-3 eV` in RMSE. `median` and `ridge` are
+effectively unchanged. Aligning the reference CI pins to pymatgen 2026.10.24 /
+pymatgen-core 2026.12.15 and using deterministic descriptors lets Ubuntu 24.04 /
+Python 3.13.9 reproduce the new file bit-for-bit. The strict `1e-5 eV` tolerance
+applies to all six models, including `mlp`, with no per-model exception.
+
+### Preserved
+- `prometheus-gap run`, `scripts/check_run.py`, the pinned checksum path and
+  all Phase 1 study outputs remain compatible. `scripts/check_study.py`
+  derives model columns from the predictions header, so four-model Phase 1 and
+  six-model Phase 2 bundles both verify.
+
+### Known limitations
+- No external literature novelty claims are made; the MatFold full text is
+  still required before such claims.
+- The matched positive singleton bucket has only 58 rows (`δ = -0.152 eV`,
+  noisy); see `docs/second-lab.md`.
+
 ## 0.1.0 — Phase 1 (generalization, weighting, leakage)
 
 ### Added

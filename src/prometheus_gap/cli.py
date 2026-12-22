@@ -7,7 +7,9 @@ import platform
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from . import analysis, dataset
+import numpy as np
+
+from . import analysis, dataset, mechanism
 from .chemistry import FEATURES, describe
 from .experiment import FOLDS, SEED, audit, evaluate, summarize
 from .leakage import leakage_report
@@ -97,6 +99,9 @@ def main(argv=None):
     )
     check = actions.add_parser("audit", help="Identify equivalent formulas and split overlap")
     check.add_argument("--out", type=Path, default=None, help="Also write the audit JSON here")
+    check.add_argument("--csv", type=Path, default=None, help="Audit an external CSV instead")
+    check.add_argument("--formula-col", default="formula", help="Formula column in --csv")
+    check.add_argument("--target-col", default="target", help="Target column in --csv")
     train = actions.add_parser("run", help="Run both grouped evaluations")
     train.add_argument("--out", type=Path, default=Path("runs/baseline"))
     study = actions.add_parser(
@@ -118,10 +123,24 @@ def main(argv=None):
             dataset.fetch(args.data, args.mirror)
             print(f"Verified {args.data}")
         elif args.action == "audit":
-            formulas, y = dataset.load(args.data)
-            materials = list(map(describe, formulas))
+            if args.csv is not None:
+                formulas, y = dataset.load_csv(args.csv, args.formula_col, args.target_col)
+                materials = []
+                for index, formula in enumerate(formulas, start=2):
+                    try:
+                        materials.append(describe(formula))
+                    except ValueError as error:
+                        raise ValueError(
+                            f"Invalid formula {formula!r} on line {index}: {error}"
+                        ) from error
+            else:
+                formulas, y = dataset.load(args.data)
+                materials = list(map(describe, formulas))
             report = audit(materials, y)
             report["leakage"] = leakage_report(materials, y)
+            report["cardinality"] = mechanism.cardinality_report(
+                np.array([m.system for m in materials]), y
+            )
             text = json.dumps(report, indent=2, allow_nan=False)
             if args.out is not None:
                 args.out.parent.mkdir(parents=True, exist_ok=True)

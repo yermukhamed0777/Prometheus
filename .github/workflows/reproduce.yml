@@ -17,7 +17,7 @@ jobs:
         run: |
           python -m pip install ".[dev]" \
             numpy==2.3.5 scipy==1.16.3 scikit-learn==1.7.2 \
-            pymatgen==2026.5.4 pymatgen-core==2026.7.31 threadpoolctl==3.5.0
+            pymatgen==2026.10.24 pymatgen-core==2026.12.15 threadpoolctl==3.5.0
       - name: Fetch the fingerprinted dataset
         run: prometheus-gap fetch
       - name: Run both grouped protocols
@@ -30,9 +30,11 @@ jobs:
           import json
           from pathlib import Path
 
-          # Cross-platform forest splits can flip on near-ties. check_run.py already
-          # verifies internal MAEs to 1e-12; this step reports the drift honestly.
-          TOLERANCE_EV = 1e-2
+          # Strict check against the regenerated reference, with the CI pins
+          # aligned to the regeneration environment (see CHANGELOG.md and
+          # docs/reference.json _provenance). Ubuntu reproduces every model,
+          # including mlp, bit-for-bit at this pin set.
+          TOLERANCE_EV = 1e-5
           reference = json.loads(Path("docs/reference.json").read_text(encoding="utf-8"))
           produced = json.loads(Path("runs/ci_baseline/summary.json").read_text(encoding="utf-8"))
           worst = 0.0
@@ -43,7 +45,7 @@ jobs:
                       seen = produced["protocols"][protocol]["slices"][slice_name]["models"][model]
                       diff = abs(seen["mae_eV"] - metrics["mae_eV"])
                       worst = max(worst, diff)
-                      if diff > 1e-4:
+                      if diff > 1e-6:
                           differences.append(
                               f"{protocol}/{slice_name}/{model}: "
                               f"{seen['mae_eV']:.6f} vs {metrics['mae_eV']:.6f} (diff {diff:.2e})"
@@ -51,10 +53,11 @@ jobs:
                       if diff > TOLERANCE_EV:
                           raise SystemExit(
                               f"MAE mismatch {protocol}/{slice_name}/{model}: "
-                              f"{seen['mae_eV']} vs {metrics['mae_eV']}"
+                              f"{seen['mae_eV']} vs {metrics['mae_eV']} "
+                              f"(bound {TOLERANCE_EV:g} eV)"
                           )
           print(f"Worst MAE difference from reference: {worst:.3e} eV")
-          print(f"{len(differences)} MAE entries differ by more than 1e-4 eV:")
+          print(f"{len(differences)} MAE entries differ by more than 1e-6 eV:")
           for line in differences:
               print("  " + line)
           PY

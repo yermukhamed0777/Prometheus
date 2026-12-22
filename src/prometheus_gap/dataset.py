@@ -67,3 +67,31 @@ def load(path: Path) -> tuple[list[str], np.ndarray]:
     if len(rows) != 4604 or not np.isfinite(gaps).all() or (gaps < 0).any():
         raise ValueError("Invalid experimental band gaps.")
     return [row["composition"] for row in rows], gaps
+
+
+def load_csv(path: Path, formula_col: str, target_col: str):
+    """Load an arbitrary external CSV without any checksum or size pinning."""
+    with Path(path).open(newline="", encoding="utf-8") as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames is None:
+            raise ValueError("External CSV has no header row.")
+        missing = [c for c in (formula_col, target_col) if c not in reader.fieldnames]
+        if missing:
+            raise ValueError(f"Missing column(s): {', '.join(missing)}")
+        formulas, targets = [], []
+        for line, row in enumerate(reader, start=2):
+            formula = (row[formula_col] or "").strip()
+            if not formula:
+                raise ValueError(f"Empty formula on line {line}")
+            try:
+                target = float(row[target_col])
+            except (TypeError, ValueError) as error:
+                raise ValueError(f"Invalid target on line {line}") from error
+            formulas.append(formula)
+            targets.append(target)
+    gaps = np.array(targets, dtype=float)
+    if not formulas:
+        raise ValueError("External CSV has no data rows.")
+    if not np.isfinite(gaps).all() or (gaps < 0).any():
+        raise ValueError("Targets must be finite and non-negative.")
+    return formulas, gaps

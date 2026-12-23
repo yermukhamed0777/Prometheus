@@ -64,22 +64,33 @@ only a two-line human summary, not the JSON.
 
 `screen_results.csv` has one row per candidate: `formula`, `excluded`,
 `regime`, `train_chemsys_count`, `prediction_eV`, `lower_eV`, `upper_eV`,
-`width_eV`, `quantile_source`, `point_in_window`, `interval_in_window`,
-`passes`, `rank`. `screen_summary.json` records the model, seed, alpha and
-coverage, target window, excluded elements, per-regime counts, the calibration
-counts and quantiles, and (added by the CLI) the package environment.
+`width_eV`, `quantile_source`, `calibrated`, `point_in_window`,
+`interval_in_window`, `passes`, `decision`, `rank`. `decision` is one of
+`excluded`, `uncalibrated`, `accept`, `ambiguous`, `reject` (disable the column
+with `--no-decision`). Lower bounds are clipped at `0 eV` by default; use
+`--no-clip-nonnegative` to keep the unconstrained conformal bounds.
+`screen_summary.json` records the model, seed, alpha and coverage, target
+window, excluded elements, calibrated/uncalibrated and decision counts,
+per-regime counts, the calibration counts and quantiles,
+`calibration_fit_fraction`, clipping state, and (added by the CLI) the package
+environment.
 
 ## Results
 
 The full table and caveats are in `docs/phase3_results.md`; the figure is
-`docs/phase3_calibration.png`. With the random forest at nominal 90% coverage:
+`docs/phase3_calibration.png`. With the random forest at nominal 90% coverage,
+single-seed `18012019` values from `runs/phase3_uncertainty/coverage.csv`:
 
-- naive intervals stayed near nominal overall (0.900) but split unevenly:
-  0.943 in seen systems versus 0.885 on unseen chemical systems;
-- Mondrian calibration brought both in-system and unseen-system coverage to
-  about 0.90, widening unseen-system intervals relative to seen ones;
+- naive intervals stayed near nominal overall (0.900 single-seed; 5-seed
+  aggregate 0.900) but split unevenly: 0.943 in seen systems versus 0.885 on
+  unseen chemical systems (single-seed; 5-seed aggregate 0.940 versus 0.886);
+- Mondrian calibration brought in-system and unseen-system coverage to about
+  0.90 (single-seed 0.902 and 0.901; 5-seed aggregate 0.902 and 0.900) and
+  widened unseen-system intervals relative to seen ones (single-seed 2.618 eV
+  versus 1.749 eV; 5-seed aggregate 2.713 eV versus 1.834 eV);
 - local tree-spread normalization narrowed mean widths from 2.401 eV (global)
-  to 1.375 eV, while small cells can still receive infinite intervals.
+  to 1.375 eV (single-seed), or 2.478 eV to 1.410 eV (5-seed aggregate), while
+  small cells can still receive infinite intervals.
 
 ## Limitations
 

@@ -77,10 +77,35 @@ def main():
         weight="bold",
         fontsize=24,
     )
+    naive_width = aggregate(rows, "forest", alpha, "composition", "naive", "overall", "all")[
+        "width"
+    ]
+    mondrian_in = aggregate(
+        rows, "forest", alpha, "composition", "mondrian", "regime", "in_system"
+    )["width"]
+    mondrian_unseen = aggregate(
+        rows,
+        "forest",
+        alpha,
+        "composition",
+        "mondrian",
+        "regime",
+        "unseen_chemsys",
+    )["width"]
+    unseen_element = aggregate(
+        rows,
+        "forest",
+        alpha,
+        "composition",
+        "naive",
+        "regime",
+        "unseen_element",
+    )
+    unseen_element_n = 0 if unseen_element is None else unseen_element["n"]
     fig.text(
         0.055,
         0.842,
-        "Forest, 5 seeds, nominal 90% split-conformal intervals. Naive composition calibration "
+        "Forest, 5-seed aggregate, nominal 90% split-conformal intervals. Naive composition calibration "
         "under-covers extrapolative regimes",
         fontsize=10.5,
         color=GRAY,
@@ -163,14 +188,16 @@ def main():
     fig.text(
         0.06,
         0.312,
-        "Composition-split holdout; dashed line is nominal 90%. unseen_element (n=1) omitted.",
+        f"Composition-split holdout; dashed line is nominal 90%. unseen_element (n={unseen_element_n}) omitted.",
         fontsize=8.2,
         color=GRAY,
     )
     fig.text(
         0.06,
         0.289,
-        "Mean width: naive 2.48 eV; Mondrian 1.83 eV in-system and 2.71 eV unseen chemsys.",
+        "Mean width (5-seed aggregate, composition split): "
+        f"naive {naive_width:.2f} eV; Mondrian {mondrian_in:.2f} eV in-system "
+        f"and {mondrian_unseen:.2f} eV unseen chemsys.",
         fontsize=8.2,
         color=GRAY,
     )

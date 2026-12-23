@@ -142,6 +142,18 @@ def main(argv=None):
         "--exclude-elements", nargs="*", default=[], help="Element symbols to exclude"
     )
     sieve.add_argument("--seed", type=int, default=SEED)
+    sieve.add_argument(
+        "--decision",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Emit per-candidate decision labels (default: on)",
+    )
+    sieve.add_argument(
+        "--clip-nonnegative",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Clip interval lower bounds at 0 eV (default: on)",
+    )
     sieve.add_argument("--out", type=Path, default=Path("runs/screening"))
     for sub in [fetch, check, train, study, sieve]:
         sub.add_argument("--data", type=Path, default=dataset.DEFAULT, help="Dataset CSV path")
@@ -201,13 +213,16 @@ def main(argv=None):
                 min_target=args.min_target,
                 max_target=args.max_target,
                 exclude_elements=args.exclude_elements,
+                clip_nonnegative=args.clip_nonnegative,
+                decision=args.decision,
                 seed=args.seed,
             )
             report["environment"] = environment()
             results, summary_path = screen.write_screen(rows, report, args.out)
             print(
                 f"Screened {report['candidates']} candidates: "
-                f"{report['passing']} passing, {report['excluded']} excluded"
+                f"{report['passing']} passing, {report['excluded']} excluded, "
+                f"{report['uncalibrated']} uncalibrated"
             )
             print(f"Saved {results} and {summary_path}")
         else:

@@ -187,6 +187,44 @@ def quantile_for(
     return math.inf, "all"
 
 
+def calibration_support(
+    calibration: dict[str, object],
+    regime: str,
+    train_chemsys_count: int | None = None,
+) -> tuple[float, str, bool]:
+    """Return the selected quantile plus an exchangeability verdict for it.
+
+    ``quantile_for`` deliberately falls back from a missing stratum to a
+    broader one and always returns a finite number when the global stratum is
+    finite.  That behaviour keeps the Phase 3 study bit-reproducible, but a
+    finite fallback is not a coverage guarantee for chemistry the calibration
+    set never saw.  This wrapper reports whether the *selected* stratum is
+    exchangeable with ``regime``:
+
+    * ``unseen_element``: only ``unseen_element`` residuals qualify; the pooled
+      ``unseen`` and global ``all`` strata contain in-distribution chemistry.
+    * ``unseen_chemsys``: ``unseen_chemsys`` or the pooled ``unseen`` qualify,
+      never ``all``, which mixes in-system rows into the calibration set.
+    * ``in_system``: every in-system stratum plus ``all`` qualify.
+
+    ``supported`` also requires a finite quantile: an infinite window is an
+    honest statement but cannot rank a candidate.
+    """
+    quantile, source = quantile_for(calibration, regime, train_chemsys_count)
+    if regime == "unseen_element":
+        supported = source == "unseen_element"
+    elif regime == "unseen_chemsys":
+        supported = source in {"unseen_chemsys", "unseen"}
+    else:
+        supported = source in {
+            "in_system_dense",
+            "in_system_sparse",
+            "in_system",
+            "all",
+        }
+    return float(quantile), source, bool(supported and math.isfinite(quantile))
+
+
 def normalized_scores(
     y: Sequence[float],
     predicted: Sequence[float],

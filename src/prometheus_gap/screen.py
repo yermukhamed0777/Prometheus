@@ -8,10 +8,13 @@ from pathlib import Path
 
 import numpy as np
 from pymatgen.core import Element
+from sklearn.model_selection import GroupKFold
 
 from . import uncertainty
 from .chemistry import Material, describe
-from .experiment import SEED, grouped_folds, models
+from .experiment import FOLDS, SEED, models
+
+DECISIONS = ("excluded", "uncalibrated", "accept", "ambiguous", "reject")
 
 
 def load_candidates(path: str | Path, formula_col: str = "formula") -> list[str]:
@@ -79,6 +82,71 @@ def _fit_predict(
     return model, np.asarray(model.predict(x_test), dtype=float)
 
 
+def _calibration_folds(keys: np.ndarray, seed: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Group-aware folds that tolerate calibration sets smaller than ``FOLDS``.
+
+    Mirrors ``experiment.grouped_folds`` (disjoint groups, deterministic seed)
+    but shrinks the fold count for small external training CSVs instead of
+    raising ``n_splits=5 greater than n_samples=3``.  Fewer than two distinct
+    compositions cannot yield an out-of-fold residual, so it fails loudly.
+    """
+    keys = np.asarray(keys, dtype=object)
+    unique = np.unique(keys)
+    if int(unique.size) < 2:
+        raise ValueError(
+            "At least two distinct compositions are required for conformal calibration"
+        )
+    splitter = GroupKFold(
+        n_splits=min(FOLDS, int(unique.size)), shuffle=True, random_state=seed
+    )
+    folds = []
+    for train, test in splitter.split(np.zeros(len(keys)), groups=keys):
+        if set(keys[train]).intersection(keys[test]):
+            raise RuntimeError("Train/test group overlap")
+        folds.append((np.asarray(train), np.asarray(test)))
+    return folds
+
+
+def _decision_label(excluded: bool, calibrated: bool, passes: bool, interval_in: bool) -> str:
+    """Label a candidate, most decisive reason first."""
+    if excluded:
+        return "excluded"
+    if not calibrated:
+        return "uncalibrated"
+    if passes and interval_in:
+        return "accept"
+    if passes:
+        return "ambiguous"
+    return "reject"
+
+
+def _rank_key(row: dict[str, object]) -> tuple[float, float, float, str]:
+    """Order passing candidates: acceptance, then interval centring, then width.
+
+    The margin score ``min(p - lower, upper - p) / half_width`` measures how
+    far the point prediction sits from the nearest interval edge, relative to
+    the interval's own scale.  It stops a very narrow but off-centre interval
+    (an overconfident model on unfamiliar chemistry) from outranking a wider,
+    well-centred one; ties fall back to absolute width and then formula so the
+    ranking stays deterministic.
+    """
+    prediction = float(row["prediction_eV"])
+    lower = float(row["lower_eV"])
+    upper = float(row["upper_eV"])
+    half_width = 0.5 * (upper - lower)
+    margin = min(prediction - lower, upper - prediction)
+    if not (math.isfinite(margin) and math.isfinite(half_width)):
+        score = -math.inf
+    else:
+        score = margin / max(half_width, 1e-12)
+    return (
+        0.0 if row["decision"] == "accept" else 1.0,
+        -score,
+        float(row["width_eV"]),
+        str(row["formula"]),
+    )
+
+
 def screen_candidates(
     train_formulas: list[str],
     train_targets: np.ndarray,
@@ -89,15 +157,28 @@ def screen_candidates(
     min_target: float | None = None,
     max_target: float | None = None,
     exclude_elements: list[str] | tuple[str, ...] | None = None,
+    clip_nonnegative: bool = True,
+    decision: bool = True,
     seed: int = SEED,
 ) -> tuple[list[dict[str, object]], dict[str, object]]:
     """Fit a screened model and assign regime-aware conformal intervals.
 
-    Calibration uses five composition-grouped out-of-fold predictions, so a
+    Calibration uses composition-grouped out-of-fold predictions, so a
     candidate's interval never depends on a residual from the model that saw
     that training row.  The final point model is then fitted on all training
-    rows.  The domain tagger used for candidates is fitted on all training
-    formulas; calibration regimes are tagged within each fold.
+    rows; because calibration residuals come from models trained on 4/5 of the
+    rows while the point model sees 100%, intervals are slightly conservative,
+    and that mismatch is largest on small external CSVs (see
+    ``calibration_fit_fraction`` in the summary).
+
+    A candidate is only ``passes``-ed when its quantile stratum is
+    exchangeable with its applicability-domain regime: a finite fallback
+    quantile borrowed from in-distribution residuals is reported as
+    ``uncalibrated`` instead of as a coverage guarantee.
+
+    With ``clip_nonnegative`` (the default) interval lower bounds are clipped at
+    0 eV after ``uncertainty.interval_bounds``; every experimental band gap is
+    non-negative, so this preserves coverage while tightening intervals.
     """
     if not train_formulas or len(train_formulas) != len(train_targets):
         raise ValueError("Training formulas and targets must align and be non-empty")
@@ -121,7 +202,7 @@ def screen_candidates(
     regimes = np.empty(len(train_materials), dtype=object)
     counts = np.zeros(len(train_materials), dtype=int)
     keys = np.asarray([material.key for material in train_materials], dtype=object)
-    folds = list(grouped_folds(keys, seed))
+    folds = _calibration_folds(keys, seed)
     for a, b in folds:
         _, predicted = _fit_predict(model, x_train[a], targets[a], x_train[b], seed)
         oof[b] = predicted
@@ -145,14 +226,28 @@ def screen_candidates(
         tag = final_tagger.tag(material)
         regime = str(tag["regime"])
         train_count = int(tag["train_chemsys_count"])
-        quantile, source = uncertainty.quantile_for(calibration, regime, train_count)
-        lower_array, upper_array = uncertainty.interval_bounds(
-            np.asarray([prediction]), quantile
+        quantile, source, calibrated = uncertainty.calibration_support(
+            calibration, regime, train_count
         )
-        lower, upper = float(lower_array[0]), float(upper_array[0])
+        if math.isfinite(quantile):
+            lower_array, upper_array = uncertainty.interval_bounds(
+                np.asarray([prediction]), quantile
+            )
+            lower, upper = float(lower_array[0]), float(upper_array[0])
+        else:
+            # A stratum too small for a finite-sample quantile yields an
+            # infinite window; fabricating a finite one would be the false
+            # guarantee this function exists to prevent.
+            lower, upper = -math.inf, math.inf
+        if clip_nonnegative:
+            # Experimental gaps are non-negative, so clipping the lower edge
+            # cannot drop mass that any real target could occupy.
+            lower = max(0.0, lower)
         point_in = bool(low <= prediction <= high)
         interval_in = bool(low <= lower and upper <= high)
         excluded = _excluded(material, excluded_elements)
+        passes = bool(not excluded and point_in and calibrated)
+        label = _decision_label(excluded, calibrated, passes, interval_in)
         rows.append(
             {
                 "formula": material.formula,
@@ -164,15 +259,17 @@ def screen_candidates(
                 "upper_eV": upper,
                 "width_eV": upper - lower,
                 "quantile_source": source,
+                "calibrated": calibrated,
                 "point_in_window": point_in,
                 "interval_in_window": interval_in,
-                "passes": bool(not excluded and point_in),
+                "passes": passes,
+                "decision": label if decision else None,
                 "rank": None,
             }
         )
 
     passing = [row for row in rows if row["passes"]]
-    passing.sort(key=lambda row: (row["width_eV"], row["formula"]))
+    passing.sort(key=_rank_key)
     for rank, row in enumerate(passing, start=1):
         row["rank"] = rank
 
@@ -183,11 +280,17 @@ def screen_candidates(
         "coverage": 1.0 - alpha,
         "candidates": len(rows),
         "excluded": sum(bool(row["excluded"]) for row in rows),
+        "calibrated": sum(bool(row["calibrated"]) for row in rows),
+        "uncalibrated": sum(not bool(row["calibrated"]) for row in rows),
         "point_in_window": sum(bool(row["point_in_window"]) for row in rows),
         "interval_in_window": sum(bool(row["interval_in_window"]) for row in rows),
         "passing": len(passing),
         "window_eV": [min_target, max_target],
         "exclude_elements": list(excluded_elements),
+        "clip_nonnegative": bool(clip_nonnegative),
+        "calibration_fit_fraction": float(
+            np.mean([len(a) / len(train_materials) for a, _ in folds])
+        ),
         "calibration": {
             "counts": calibration["counts"],
             "quantiles": calibration["quantiles"],
@@ -197,6 +300,10 @@ def screen_candidates(
             for regime in uncertainty.REGIMES
         },
     }
+    if decision:
+        summary["decision"] = {
+            name: sum(row["decision"] == name for row in rows) for name in DECISIONS
+        }
     return rows, summary
 
 
@@ -216,9 +323,11 @@ def write_screen(
         "upper_eV",
         "width_eV",
         "quantile_source",
+        "calibrated",
         "point_in_window",
         "interval_in_window",
         "passes",
+        "decision",
         "rank",
     )
     results = directory / "screen_results.csv"
@@ -226,7 +335,7 @@ def write_screen(
         writer = csv.DictWriter(file, fieldnames=columns)
         writer.writeheader()
         for row in rows:
-            writer.writerow({key: row[key] for key in columns})
+            writer.writerow({key: row.get(key) for key in columns})
     import json
 
     def safe(value):

@@ -7,8 +7,9 @@ Six base learners from Phase 2 are evaluated with the same fixed seed
 `matbench_expt_gap` dataset. Intervals are split-conformal: calibration
 residuals come from out-of-fold predictions, and a held-out chemical system
 is never used to fit either the model or its applicability-domain tagger.
-Nominal coverage levels are `0.95`, `0.90`, and `0.80`; calibration strategies
-are `naive`, `chemsys`, `mondrian`, and `local_mondrian`. Results are also
+Nominal coverage levels are `0.90` and `0.80`; calibration strategies are
+`naive`, `chemsys`, `mondrian`, and — for the random forest only —
+`local_naive`, `local_chemsys`, and `local_mondrian`. Results are also
 stratified by the number of training records in a chemical system (`n_s`).
 
 Raw per-row coverage and width tables are written to the untracked
@@ -43,12 +44,15 @@ findings and the figure is checked in as `docs/phase3_calibration.png`.
 
 ## Screening CLI
 
-`prometheus-gap screen` applies a selected model and calibration strategy to
-candidate formulas read from CSV. It emits one row per candidate with the
-regime tag, point prediction, conformal lower/upper bounds, window flags, and
-a rank among passing candidates. All column names and the JSON summary schema
-are documented in `docs/third-lab.md`; the implementation is deterministic for
-a fixed seed.
+`prometheus-gap screen` applies a chosen base model to candidate formulas read
+from CSV. There is no calibration-strategy flag: screening always uses the
+regime-aware Mondrian quantiles (dense/sparse `in_system` cells, pooled
+`unseen` fallback, then the global quantile). It writes one row per candidate
+with the regime tag, point prediction, conformal lower/upper bounds, window
+flags, and a rank among passing candidates. All column names and the JSON
+summary schema are documented in `docs/third-lab.md`; both
+`screen_results.csv` and `screen_summary.json` are written under `--out`, and
+the implementation is deterministic for a fixed seed.
 
 ## Limitations and reproducibility
 

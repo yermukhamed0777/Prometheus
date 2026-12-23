@@ -1,10 +1,14 @@
 import csv
 import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from prometheus_gap import cli
+from prometheus_gap import cli, dataset
 from prometheus_gap.screen import (
     load_candidates,
     normalize_excluded,
@@ -179,3 +183,46 @@ def test_write_and_cli_are_deterministic(tmp_path):
     summary = json.loads(first_summary)
     assert "environment" in summary
     assert summary["passing"] == 3
+
+
+def test_screen_cli_defaults_to_pinned_dataset(tmp_path, monkeypatch, capsys):
+    candidates = tmp_path / "candidates.csv"
+    candidates.write_text("formula\n" + "\n".join(CANDIDATES) + "\n", encoding="utf-8")
+    pinned = tmp_path / "pinned.csv"
+    monkeypatch.setattr(dataset, "DEFAULT", pinned)
+    loaded = []
+
+    def fake_load(path):
+        loaded.append(path)
+        return TRAIN, np.linspace(0.5, 6.0, len(TRAIN))
+
+    monkeypatch.setattr(dataset, "load", fake_load)
+
+    out = tmp_path / "default"
+    cli.main(
+        ["screen", "--candidates-csv", str(candidates), "--model", "median", "--out", str(out)]
+    )
+
+    assert loaded == [pinned]
+    assert (out / "screen_results.csv").is_file()
+    assert (out / "screen_summary.json").is_file()
+    assert "Screened 4 candidates" in capsys.readouterr().out
+
+
+def test_module_entrypoint_prints_screen_help():
+    root = Path(__file__).resolve().parents[1]
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.pathsep.join(
+        part for part in (str(root / "src"), env.get("PYTHONPATH")) if part
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "prometheus_gap.cli", "screen", "--help"],
+        cwd=root,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0
+    assert "--candidates-csv" in result.stdout
+    assert "candidates" in result.stdout

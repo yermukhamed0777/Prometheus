@@ -27,28 +27,47 @@ the held-out fold.
 
 For a model's out-of-fold residuals we compute the finite-sample conformal
 quantile: the `ceil((n + 1)(1 - alpha))`-th smallest absolute residual, with
-infinite width when `n` is too small to certify the requested coverage. Four
+infinite width when `n` is too small to certify the requested coverage. Six
 calibration strategies are compared:
 
-- **naive** — one global residual quantile, ignoring domain.
-- **chemsys** — separate quantile per `in_system` / `unseen_chemsys` / `unseen_element`.
-- **mondrian** — the same three regimes plus dense/sparse `in_system` cells.
-- **local_mondrian** — normalized scores `|y - y_hat| / (sigma + eps)` using a
-  forest's tree-to-tree spread as `sigma`, giving locally adaptive intervals.
+- **naive** — one global quantile from the composition-grouped residuals,
+  ignoring domain.
+- **chemsys** — one global quantile from the chemical-system-grouped residuals.
+- **mondrian** — separate quantiles per `in_system` / `unseen_chemsys` /
+  `unseen_element`, splitting `in_system` into dense/sparse cells and falling
+  back to a pooled `unseen` stratum when a cell is too small.
+- **local_naive**, **local_chemsys**, **local_mondrian** — the same three
+  calibrations applied to normalized scores `|y - y_hat| / (sigma + eps)`, with
+  the forest's tree-to-tree spread as `sigma`. These three are fitted for the
+  random forest only, because the spread requires forest trees.
 
 ## Run it
 
 ```bash
-python scripts/phase3_uncertainty.py --alphas 0.05 0.1 0.2 --n-s 100 400 1000
-python -m prometheus_gap.cli screen \
-  --train-csv data/train.csv --candidates-csv data/candidates.csv \
+# Coverage study; the optional argument is the output directory
+python scripts/phase3_uncertainty.py runs/phase3_uncertainty
+
+# Rank candidates against the pinned Matbench training set
+python -m prometheus_gap screen \
+  --candidates-csv data/candidates.csv \
   --model forest --alpha 0.1 --min-target 0.5 --max-target 2.0
 ```
 
-The study writes raw rows to `runs/phase3_uncertainty/`; only the summary,
-figure, and findings are versioned. The screening command writes per-candidate
-CSV predictions to an untracked output directory and a machine-readable JSON
-summary to stdout.
+Pass `--train-csv` to screen against your own training rows instead of the
+pinned dataset. Screening always calibrates with the regime-aware Mondrian
+quantiles (with the dense/sparse and pooled-`unseen` fallbacks); there is no
+strategy flag to choose. The study writes raw rows to
+`runs/phase3_uncertainty/`; only the summary, figure, and findings are
+versioned. The screening command writes both `screen_results.csv` and
+`screen_summary.json` under `--out` (default `runs/screening`); stdout carries
+only a two-line human summary, not the JSON.
+
+`screen_results.csv` has one row per candidate: `formula`, `excluded`,
+`regime`, `train_chemsys_count`, `prediction_eV`, `lower_eV`, `upper_eV`,
+`width_eV`, `quantile_source`, `point_in_window`, `interval_in_window`,
+`passes`, `rank`. `screen_summary.json` records the model, seed, alpha and
+coverage, target window, excluded elements, per-regime counts, the calibration
+counts and quantiles, and (added by the CLI) the package environment.
 
 ## Results
 

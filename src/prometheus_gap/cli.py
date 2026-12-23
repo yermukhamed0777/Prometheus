@@ -143,8 +143,8 @@ def main(argv=None):
     )
     sieve.add_argument("--seed", type=int, default=SEED)
     sieve.add_argument("--out", type=Path, default=Path("runs/screening"))
-    for sub in [fetch, check, train, study]:
-        sub.add_argument("--data", type=Path, default=dataset.DEFAULT)
+    for sub in [fetch, check, train, study, sieve]:
+        sub.add_argument("--data", type=Path, default=dataset.DEFAULT, help="Dataset CSV path")
     args = parser.parse_args(argv)
     try:
         if args.action == "fetch":
@@ -214,3 +214,7 @@ def main(argv=None):
             run(args.data, args.out)
     except (ValueError, OSError, KeyError) as error:
         parser.error(str(error))
+
+
+if __name__ == "__main__":
+    main()

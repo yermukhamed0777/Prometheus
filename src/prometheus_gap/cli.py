@@ -119,11 +119,17 @@ def main(argv=None):
         "screen", help="Rank candidate formulas with regime-aware conformal windows"
     )
     sieve.add_argument(
-        "--candidates-csv", dest="candidates", type=Path, required=True,
+        "--candidates-csv",
+        dest="candidates",
+        type=Path,
+        required=True,
         help="Candidate formulas CSV",
     )
     sieve.add_argument(
-        "--train-csv", dest="train", type=Path, default=None,
+        "--train-csv",
+        dest="train",
+        type=Path,
+        default=None,
         help="Optional external training CSV",
     )
     sieve.add_argument("--formula-col", default="formula", help="Formula column in CSVs")

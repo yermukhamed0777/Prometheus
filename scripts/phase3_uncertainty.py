@@ -78,10 +78,7 @@ def _slice_masks(
             slices.append(("cardinality", label, mask))
     in_system = regimes == "in_system"
     count_buckets = np.asarray(
-        [
-            bucket_label(int(count)) if int(count) > 0 else ""
-            for count in counts
-        ],
+        [bucket_label(int(count)) if int(count) > 0 else "" for count in counts],
         dtype=object,
     )
     for label, _, _ in mechanism.BUCKETS:
@@ -279,9 +276,7 @@ def run(out: Path):
                             }
                         sigma = entry["forest_sigma"] if model == "forest" else None
                         strategies = (
-                            STRATEGIES + LOCAL_STRATEGIES
-                            if model == "forest"
-                            else STRATEGIES
+                            STRATEGIES + LOCAL_STRATEGIES if model == "forest" else STRATEGIES
                         )
                         for strategy in strategies:
                             lower, upper = _bounds_for_strategy(
@@ -293,7 +288,9 @@ def run(out: Path):
                                 calibration,
                                 local_calibration,
                             )
-                            slices = _slice_masks(y, entry["regimes"], entry["train_chemsys_counts"], sizes)
+                            slices = _slice_masks(
+                                y, entry["regimes"], entry["train_chemsys_counts"], sizes
+                            )
                             for slice_type, slice_value, mask in slices:
                                 metrics = uncertainty.interval_metrics(
                                     lower[mask], upper[mask], y[mask]

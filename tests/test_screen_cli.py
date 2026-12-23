@@ -12,11 +12,31 @@ from prometheus_gap.screen import (
 )
 
 TRAIN = [
-    "Si", "Ge", "C", "Sn", "Pb",
-    "GaAs", "GaP", "InP", "InAs", "AlP",
-    "AlAs", "ZnS", "ZnSe", "CdS", "CdSe",
-    "MgO", "ZnO", "CaO", "SrO", "BaO",
-    "NaCl", "KCl", "LiF", "NaF", "KF",
+    "Si",
+    "Ge",
+    "C",
+    "Sn",
+    "Pb",
+    "GaAs",
+    "GaP",
+    "InP",
+    "InAs",
+    "AlP",
+    "AlAs",
+    "ZnS",
+    "ZnSe",
+    "CdS",
+    "CdSe",
+    "MgO",
+    "ZnO",
+    "CaO",
+    "SrO",
+    "BaO",
+    "NaCl",
+    "KCl",
+    "LiF",
+    "NaF",
+    "KF",
 ]
 CANDIDATES = ["Si", "MgZnO", "AlN", "BN"]
 
@@ -86,13 +106,9 @@ def test_domain_regimes_windows_exclusions_and_ranking():
     assert all(row["point_in_window"] is False for row in narrow_rows)
     assert all(row["passes"] is False for row in narrow_rows)
     assert narrow["passing"] == 0
-    passing = sorted(
-        (row for row in rows if row["passes"]), key=lambda row: row["rank"]
-    )
+    passing = sorted((row for row in rows if row["passes"]), key=lambda row: row["rank"])
     assert [row["rank"] for row in passing] == list(range(1, len(passing) + 1))
-    assert [row["width_eV"] for row in passing] == sorted(
-        row["width_eV"] for row in passing
-    )
+    assert [row["width_eV"] for row in passing] == sorted(row["width_eV"] for row in passing)
     assert all(row["formula"] != "BN" for row in passing)
 
     assert summary["candidates"] == len(CANDIDATES)
@@ -133,14 +149,22 @@ def test_write_and_cli_are_deterministic(tmp_path):
     out = tmp_path / "out"
     argv = [
         "screen",
-        "--train-csv", str(train),
-        "--candidates-csv", str(candidates),
-        "--model", "median",
-        "--alpha", "0.2",
-        "--min-target", "3.0",
-        "--max-target", "4.0",
-        "--exclude-elements", "B",
-        "--out", str(out),
+        "--train-csv",
+        str(train),
+        "--candidates-csv",
+        str(candidates),
+        "--model",
+        "median",
+        "--alpha",
+        "0.2",
+        "--min-target",
+        "3.0",
+        "--max-target",
+        "4.0",
+        "--exclude-elements",
+        "B",
+        "--out",
+        str(out),
     ]
     cli.main(argv)
     first_csv = (out / "screen_results.csv").read_text(encoding="utf-8")

@@ -41,7 +41,14 @@ def normalize_excluded(elements: list[str] | tuple[str, ...] | None) -> tuple[st
     for symbol in elements:
         try:
             symbol = str(symbol).strip()
-            names.add(Element(symbol if symbol in {"H", "B", "C", "N", "O", "F", "P", "S", "K", "V", "Y", "I", "W", "U"} else symbol.capitalize()).symbol)
+            names.add(
+                Element(
+                    symbol
+                    if symbol
+                    in {"H", "B", "C", "N", "O", "F", "P", "S", "K", "V", "Y", "I", "W", "U"}
+                    else symbol.capitalize()
+                ).symbol
+            )
         except ValueError as error:
             raise ValueError(f"Invalid element {symbol!r}") from error
     return tuple(sorted(names))
@@ -60,7 +67,9 @@ def _composition(material: Material):
     return Composition(material.formula, strict=True)
 
 
-def _fit_predict(model_name: str, x_train: np.ndarray, y: np.ndarray, x_test: np.ndarray, seed: int):
+def _fit_predict(
+    model_name: str, x_train: np.ndarray, y: np.ndarray, x_test: np.ndarray, seed: int
+):
     if model_name not in models(seed):
         raise ValueError(
             f"Unknown model {model_name!r}; choose from {', '.join(sorted(models(seed)))}"
@@ -125,7 +134,9 @@ def screen_candidates(
         np.abs(targets - oof), regimes.tolist(), alpha, counts=counts.tolist()
     )
 
-    x_candidates = np.asarray([material.features for material in candidate_materials], dtype=float)
+    x_candidates = np.asarray(
+        [material.features for material in candidate_materials], dtype=float
+    )
     _, predictions = _fit_predict(model, x_train, targets, x_candidates, seed)
     final_tagger = uncertainty.DomainClassifier.fit(train_materials)
 
@@ -189,7 +200,9 @@ def screen_candidates(
     return rows, summary
 
 
-def write_screen(rows: list[dict[str, object]], summary: dict[str, object], out: str | Path) -> tuple[Path, Path]:
+def write_screen(
+    rows: list[dict[str, object]], summary: dict[str, object], out: str | Path
+) -> tuple[Path, Path]:
     """Write ``screen_results.csv`` and ``screen_summary.json`` under ``out``."""
     directory = Path(out)
     directory.mkdir(parents=True, exist_ok=True)

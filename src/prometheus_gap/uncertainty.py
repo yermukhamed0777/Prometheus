@@ -149,9 +149,7 @@ def calibrate_mondrian(
     if counts is not None and len(counts) != len(residuals):
         raise ValueError("counts must align with residuals")
     groups = _calibration_groups(residuals, regimes, counts)
-    quantiles = {
-        key: conformal_quantile(groups[key], alpha) for key in sorted(groups)
-    }
+    quantiles = {key: conformal_quantile(groups[key], alpha) for key in sorted(groups)}
     return {
         "alpha": float(alpha),
         "coverage": float(1.0 - alpha),
@@ -314,9 +312,7 @@ def evaluate_uncertainty(
             fold_ids = np.full(target.size, -1, dtype=int)
             regimes = np.empty(target.size, dtype=object)
             counts = np.zeros(target.size, dtype=int)
-            predictions = {
-                name: np.full(target.size, np.nan, dtype=float) for name in selected
-            }
+            predictions = {name: np.full(target.size, np.nan, dtype=float) for name in selected}
             sigma = np.full(target.size, np.nan, dtype=float) if "forest" in selected else None
             for fold, (train, test) in enumerate(grouped_folds(groups, seed)):
                 fold_ids[test] = fold

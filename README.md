@@ -47,7 +47,8 @@ The console script `prometheus-gap` accepts the same arguments when it is availa
 - [Methods and sources](docs/methods.md) explain the three repeated compositions, split design and data limitations.
 - [Reference summary](docs/reference.json) includes fold metrics, environment versions and the input checksum.
 - [Phase 1 findings](docs/phase1_findings.md) report the multi-seed weighting study and leakage audit; [maths guide](docs/phase1_math_guide.md), [literature check](docs/phase1_literature.md), [professor brief](docs/professor_brief.md) and [roadmap](docs/roadmap.md) accompany it.
-- [Changelog](CHANGELOG.md) records what changed in v0.2.0.
+- [Changelog](CHANGELOG.md) records what changed in v0.3.0.
+- [Third lab](docs/third-lab.md) explains applicability domains, conformal windows and the `prometheus-gap screen --train-csv ... --candidates-csv ...` CLI. [Phase 3 results](docs/phase3_results.md) summarize the coverage study.
 - `runs/baseline/predictions.csv` has one row per record per protocol. Columns after `gap_eV` are model predictions in eV. Row and fold IDs start at zero.
 - `runs/baseline/summary.json` contains your run. Use `--out runs/another-name` to keep a separate run.
 

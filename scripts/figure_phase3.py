@@ -73,7 +73,7 @@ def main():
     fig.text(
         0.055,
         0.888,
-        "Global calibration hides regime-specific miscalibration",
+        "A pooled number hides regime-specific coverage",
         weight="bold",
         fontsize=24,
     )
@@ -104,18 +104,23 @@ def main():
     unseen_element_n = 0 if unseen_element is None else unseen_element["n"]
     fig.text(
         0.055,
-        0.842,
-        "Forest, 5-seed aggregate, nominal 90% split-conformal intervals. Naive composition calibration "
-        "under-covers extrapolative regimes",
-        fontsize=10.5,
+        0.850,
+        "Forest, 5-seed aggregate, nominal 90% split-conformal intervals. One naive composition",
+        fontsize=9.8,
         color=GRAY,
     )
     fig.text(
         0.055,
-        0.814,
-        "and over-covers interpolative ones; regime-aware (Mondrian) quantiles rebalance "
-        "coverage at a sharper width for seen systems.",
-        fontsize=10.5,
+        0.828,
+        "quantile covers seen and unseen systems differently (0.94 versus 0.89). Mondrian and local",
+        fontsize=9.8,
+        color=GRAY,
+    )
+    fig.text(
+        0.055,
+        0.806,
+        "scores mainly change width; every coverage cell here is an in-sample diagnostic.",
+        fontsize=9.8,
         color=GRAY,
     )
 
@@ -178,7 +183,7 @@ def main():
         xticklabels=[f"{label}\nn={counts[label]}" for _, _, label in strata],
         ylim=(0.82, 1.02),
         yticks=[0.85, 0.90, 0.95, 1.00],
-        ylabel="Empirical coverage",
+        ylabel="In-sample coverage",
     )
     ax.tick_params(length=0, labelsize=8.5)
     ax.spines[:].set_visible(False)
@@ -188,7 +193,8 @@ def main():
     fig.text(
         0.06,
         0.312,
-        f"Composition-split holdout; dashed line is nominal 90%. unseen_element (n={unseen_element_n}) omitted.",
+        f"Composition-split out-of-fold rows; dashed line is nominal 90%. Coverage cells are "
+        f"in-sample diagnostics. unseen_element (n={unseen_element_n}) omitted.",
         fontsize=8.2,
         color=GRAY,
     )
@@ -207,7 +213,7 @@ def main():
     fig.text(
         0.57,
         0.772,
-        "B.  Reliability-sharpness trade-off  /  forest, 90%",
+        "B.  Width versus in-sample coverage  /  forest, 90%",
         weight="bold",
         fontsize=13,
     )
@@ -275,7 +281,7 @@ def main():
         xlim=(1.25, 2.95),
         ylim=(0.888, 0.916),
         xlabel="Mean interval width  /  eV (lower is sharper)",
-        ylabel="Empirical coverage (overall)",
+        ylabel="In-sample coverage (overall)",
     )
     ax2.tick_params(length=0)
     ax2.spines[:].set_visible(False)
@@ -300,7 +306,7 @@ def main():
     fig.text(
         0.57,
         0.325,
-        "Dashed line: nominal 90%. Lower width at equal coverage is sharper.",
+        "Dashed line: nominal 90%. Coverage is in-sample; lower width is sharper.",
         fontsize=8.2,
         color=GRAY,
     )
@@ -352,7 +358,7 @@ def main():
         xticklabels=["forest", "mlp", "hurdle"],
         ylim=(0.878, 0.922),
         yticks=[0.88, 0.89, 0.90, 0.91],
-        ylabel="Coverage",
+        ylabel="In-sample coverage",
     )
     ax3.tick_params(length=0, labelsize=9)
     ax3.spines[:].set_visible(False)

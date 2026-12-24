@@ -94,6 +94,12 @@ output. If they do not, your bucket assignment or masking convention is wrong.
 
 ## 3. From scratch · a two-layer network with honest scaling
 
+**Shipped baseline.** The Phase 2 neural baseline released in
+`src/prometheus_gap/experiment.py` is a scikit-learn `MLPRegressor(64, 32)`
+pipeline with a training-fold `StandardScaler`, not the from-scratch network
+below. This section is a student exercise that reproduces the same protocol;
+it is not the shipped Phase 2 model.
+
 **Inputs.** 145 descriptors per formula from `describe(formula).features`. Use the
 `composition` grouped folds from the package; never make a random row split.
 

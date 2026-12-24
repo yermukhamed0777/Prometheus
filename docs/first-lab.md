@@ -47,4 +47,4 @@ Implement one-variable linear regression in NumPy using only mean atomic number.
 - Check predictions against scikit-learn LinearRegression with the same input column. Explain why a negative prediction can occur.
 - Pool all five test folds and compare MAE against the median and ridge baselines.
 
-Keep a short lab note with your hypothesis, code, result and one mistake you fixed. A useful next experiment is a PyTorch multilayer perceptron with early stopping on group-disjoint validation rows inside each training fold. Keep the outer folds untouched until that training run is complete.
+Keep a short lab note with your hypothesis, code, result and one mistake you fixed. A useful student exercise is a PyTorch multilayer perceptron with early stopping on group-disjoint validation rows inside each training fold; it is not a shipped baseline. The released Phase 2 neural model is a scikit-learn `MLPRegressor(64, 32)` pipeline. Keep the outer folds untouched until that training run is complete.

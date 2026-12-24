@@ -24,6 +24,8 @@ jobs:
         run: prometheus-gap run --out runs/ci_baseline
       - name: Verify held-out assignments and pooled MAEs
         run: python scripts/check_run.py runs/ci_baseline
+      - name: Verify Phase 3 single-seed reference vector
+        run: python scripts/check_phase3.py
       - name: Compare MAEs with docs/reference.json
         run: |
           python - <<'PY'

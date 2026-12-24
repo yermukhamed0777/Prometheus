@@ -111,3 +111,25 @@ def test_leakage_report_on_small_synthetic_set():
         )
         assert 0.0 <= entry["rare_elements"]["fraction_rows_affected"] <= 1.0
         assert entry["nearest_train_neighbor"]["nearest_train_tv"]["n"] == len(formulas)
+        neighbor = entry["nearest_train_neighbor"]
+        # The "no other train system" counter is the complement of the share of
+        # rows whose nearest train neighbour is in the same system.
+        assert neighbor["rows_with_no_other_train_system"] + round(
+            neighbor["fraction_nearest_train_shares_system"] * len(formulas)
+        ) == len(formulas)
+
+
+def test_no_other_train_system_counts_the_complement():
+    formulas = ["Si0.8Ge0.2", "Si0.79Ge0.21", "NaCl", "KCl", "LiF", "NaF"]
+    materials = [describe(f) for f in formulas]
+    y = np.arange(len(formulas), dtype=float)
+    report = leakage.leakage_report(materials, y)
+    for protocol, expected in (("composition", None), ("system", len(formulas))):
+        neighbor = report["protocols"][protocol]["nearest_train_neighbor"]
+        shares = round(neighbor["fraction_nearest_train_shares_system"] * len(formulas))
+        assert neighbor["rows_with_no_other_train_system"] == len(formulas) - shares
+        if expected is not None:
+            # Grouping by chemical system puts every test row in an unseen
+            # system, so no nearest train neighbour can share it.
+            assert neighbor["fraction_nearest_train_shares_system"] == 0.0
+            assert neighbor["rows_with_no_other_train_system"] == expected

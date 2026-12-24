@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0 — Phase 3 (applicability domains, conformal uncertainty, screening)
+
+### Added
+- `src/prometheus_gap/uncertainty.py`: training-only applicability-domain
+  tagger (`in_system`, dense/sparse, `unseen_chemsys`, `unseen_element`),
+  split-conformal quantiles with an infinite-width guard, Mondrian and local
+  normalization calibration, interval metrics and tree-spread adaptivity.
+- `scripts/phase3_uncertainty.py`: deterministic coverage study for the random
+  forest, MLP and hurdle learners across calibration strategies, coverage levels
+  and chemical-system counts; summary in `docs/phase3_results.md` and figure in
+  `docs/phase3_calibration.png`.
+- `src/prometheus_gap/screen.py` and `prometheus-gap screen
+  --train-csv ... --candidates-csv ...`: regime-aware ranking of candidate
+  formulas with point and conformal interval windows.
+- `docs/third-lab.md`, tests for the domain classifier, conformal formulas,
+  local scaling and the screening CLI.
+
+### Known limitations
+- The Phase 3 coverage study calibrates its quantiles and scores coverage on
+  the same out-of-fold residuals, so near-nominal per-stratum Mondrian
+  coverage follows from the conformal construction rather than an independent
+  out-of-sample test. Width differences and the naive seen/unseen split remain
+  the informative results. The study evaluates three learners (`forest`,
+  `mlp`, `hurdle`); the package ships six prediction models.
+
 ## 0.2.0 — Phase 2 (mechanism, neural/hurdle baselines, external CSV audit)
 
 ### Added

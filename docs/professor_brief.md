@@ -2,7 +2,7 @@
 
 **For:** CityUHK materials science / machine-learning faculty
 **From:** owner of Prometheus (open-source benchmark, `github.com/yermukhamed0777/Prometheus`, MIT)
-**Date:** 22 December 2026 · **Status:** Phase 1 results, multi-seed, not yet peer-reviewed
+**Date:** 24 December 2026 · **Status:** Phase 3 results (applicability domains, conformal screening), not yet peer-reviewed
 
 ## Question
 
@@ -17,7 +17,9 @@ in training data and in the error average**, rather than on the model itself?
 - Features: 145 structure-free descriptors (element fractions, mixing entropy,
   weighted statistics of Z, mass, electronegativity, group, row).
 - Models: training median, ridge (α=10), random forest (100 trees), gradient
-  boosting (100 stages), fixed hyperparameters.
+  boosting (100 stages), fixed hyperparameters. These are the Phase 0/1
+  baselines; Phase 2 added a scikit-learn `MLPRegressor(64, 32)` pipeline and
+  a hurdle model.
 - Two grouped 5-fold protocols: **composition** (duplicate-formula groups held
   out) and **system** (all compositions sharing a set of elements held out).
 - Five predeclared seeds; the same out-of-fold predictions scored with
@@ -37,6 +39,20 @@ in training data and in the error average**, rather than on the model itself?
 The ranking (forest > boosting > ridge > median) never changes. Positive-gap
 rows only: +30.8% → +9.9% between row and system-equal weighting. The
 headline 27% → 17% observation reproduces on all five seeds.
+
+**Since this brief (24 December 2026).** Phase 2 shipped a scikit-learn
+`MLPRegressor(64, 32)` and a hurdle baseline plus a cardinality decomposition;
+the forest's row-weighted penalty (+30.8%) falls to +9.9% when each chemical
+system is weighted equally, and large solid-solution families carry most of
+it. Phase 3 shipped training-only applicability-domain tags and split-conformal
+screening for three learners (`forest`, `mlp`, `hurdle`). For the forest at
+nominal 90%, composition protocol, seed 18012019, a naive interval covered
+0.943 of seen systems but 0.885 of unseen ones; regime-aware quantiles moved
+the unseen-system cell to 0.901 at 2.618 eV mean width versus 1.749 eV
+in-system. Because calibration and scoring use the same out-of-fold residuals,
+that coverage table is an in-sample diagnostic; the width cost and the
+seen/unseen split are the evidence. A candidate containing an unseen element
+is marked `uncalibrated`, never ranked.
 
 **Mechanism we can already measure.** In the "unseen system" split, 62.7% of
 test rows still have a strict subset of their elements in training (e.g.
@@ -58,9 +74,12 @@ cluster-bootstrap uncertainty and an independent verifier.
 
 ## Next steps and what collaboration would unlock
 
-1. **Model dependence:** does the 27% → 16% pattern hold for a neural network
-   (formula-descriptor MLP) or a structure-based CGCNN on a DFT dataset? We
-   have Phase 2 (own PyTorch MLP) and Phase 4 (CGCNN) designed but not run.
+1. **Model dependence:** the Phase 2 matched-positive comparison already
+   measures the weighting effect for formula models at five seeds: forest
+   `+30.8%` → `+9.9%`, MLP `+39.4%` → `+11.4%`, hurdle `+23.9%` → `+9.1%`,
+   ridge `+2.7%` → `+1.2%` between row and system-equal averaging. The open
+   question is whether a structure-based CGCNN on a DFT dataset preserves the
+   pattern; Phase 4 is designed but not run.
 2. **Experimental domain input:** are the large-within-system label conflicts
    (91 systems spanning ≥ 1 eV; e.g. F–Rb 0.0–10.4 eV) data errors, polymorphs
    or measurement-condition effects? Domain curation could define a cleaner

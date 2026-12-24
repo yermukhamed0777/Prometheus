@@ -1,0 +1,63 @@
+{
+  "seed": 18012019,
+  "model": "forest",
+  "alpha": 0.1,
+  "protocol": "composition",
+  "source": "runs/phase3_uncertainty/coverage.csv (seed 18012019 rows; field names match runs/phase3_uncertainty/summary.json aggregate entries)",
+  "entries": [
+    {
+      "strategy": "naive",
+      "slice": "overall",
+      "coverage_mean": 0.9003040834057341,
+      "mean_width_eV": 2.4012000000000002
+    },
+    {
+      "strategy": "naive",
+      "slice": "in_system",
+      "coverage_mean": 0.9430176565008026,
+      "mean_width_eV": 2.4012000000000002
+    },
+    {
+      "strategy": "naive",
+      "slice": "unseen_chemsys",
+      "coverage_mean": 0.8847184986595175,
+      "mean_width_eV": 2.4012000000000002
+    },
+    {
+      "strategy": "mondrian",
+      "slice": "overall",
+      "coverage_mean": 0.9007384882710686,
+      "mean_width_eV": 2.382964009556908
+    },
+    {
+      "strategy": "mondrian",
+      "slice": "in_system",
+      "coverage_mean": 0.9020866773675762,
+      "mean_width_eV": 1.7487110754414152
+    },
+    {
+      "strategy": "mondrian",
+      "slice": "unseen_chemsys",
+      "coverage_mean": 0.9005064045278522,
+      "mean_width_eV": 2.6183
+    },
+    {
+      "strategy": "local_naive",
+      "slice": "overall",
+      "coverage_mean": 0.9003040834057341,
+      "mean_width_eV": 1.3747921275601425
+    },
+    {
+      "strategy": "local_naive",
+      "slice": "in_system",
+      "coverage_mean": 0.9117174959871589,
+      "mean_width_eV": 1.1660605297341669
+    },
+    {
+      "strategy": "local_naive",
+      "slice": "unseen_chemsys",
+      "coverage_mean": 0.8960381292820971,
+      "mean_width_eV": 1.451374951298506
+    }
+  ]
+}

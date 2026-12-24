@@ -1,6 +1,6 @@
 # Prometheus · Experimental band gaps from chemical formulas
 
-How well can a model predict a band gap when it has never seen that combination of elements? Prometheus is a small Python benchmark for investigating this question on a laptop. It audits equivalent formulas, compares four regressors and exports every held-out prediction for inspection.
+How well can a model predict a band gap when it has never seen that combination of elements? Prometheus is a small Python benchmark for investigating this question on a laptop. It audits equivalent formulas, compares four regressors in the Phase 0 baseline and six in later phases, and exports every held-out prediction for inspection.
 
 ![On 1,246 matched rows the random forest's mean absolute error rose from 0.321 to 0.408 eV when the entire chemical system was withheld.](docs/benchmark.png)
 
@@ -13,6 +13,10 @@ The aggregate result hides large misses. On unseen systems, the forest predicted
 **Phase 1 update.** Across five predeclared seeds the 27% rise replicates (mean **+26.2%**, 95% cluster-bootstrap CI 22.1–31.0%). Weighting every chemical system equally instead lowers it to **+15.7%** (CI 12.6–19.2%). The model ranking does not change. See [Phase 1 findings](docs/phase1_findings.md).
 
 ![Weighting changes the size of the unseen-system penalty](docs/phase1_weighting.png)
+
+**Phase 2 update.** A scikit-learn MLP and a hurdle model join the four baselines, with a cardinality decomposition of the unseen-system penalty. On the 756 matched positive rows, the forest's row-weighted penalty is +0.114 eV (+30.8%) but +0.055 eV (+9.9%) when each chemical system is weighted equally; the 5–15-record bucket carries the largest per-bucket penalty (+0.181 eV on all records). The released neural baseline is scikit-learn `MLPRegressor(64, 32)`, not a from-scratch PyTorch network. See [Phase 2 results](docs/phase2_results.md) and the [second lab](docs/second-lab.md).
+
+**Phase 3 update.** Applicability-domain tags and split-conformal intervals make screening explicit about where calibration is unsupported. The three-model coverage study (`forest`, `mlp`, `hurdle`) evaluates the forest at nominal 90% under the composition protocol: for seed 18012019 a naive interval covered 0.943 of seen chemical systems but 0.885 of unseen ones; regime-aware (Mondrian) quantiles moved the unseen-system cell to 0.901 at 2.618 eV mean width versus 1.749 eV in-system. Those cells calibrate and score the same out-of-fold residuals, so they are in-sample diagnostics, not out-of-sample validation; width differences and the seen/unseen split are the informative results. A candidate containing an unseen element is marked `uncalibrated` and never ranked. See [Phase 3 results](docs/phase3_results.md) and the [third lab](docs/third-lab.md).
 
 ## Reproduce the experiment
 
@@ -47,13 +51,14 @@ The console script `prometheus-gap` accepts the same arguments when it is availa
 - [Methods and sources](docs/methods.md) explain the three repeated compositions, split design and data limitations.
 - [Reference summary](docs/reference.json) includes fold metrics, environment versions and the input checksum.
 - [Phase 1 findings](docs/phase1_findings.md) report the multi-seed weighting study and leakage audit; [maths guide](docs/phase1_math_guide.md), [literature check](docs/phase1_literature.md), [professor brief](docs/professor_brief.md) and [roadmap](docs/roadmap.md) accompany it.
-- [Changelog](CHANGELOG.md) records what changed in v0.2.0.
+- [Changelog](CHANGELOG.md) records what changed in v0.3.0.
+- [Third lab](docs/third-lab.md) explains applicability domains, conformal windows and the `prometheus-gap screen --train-csv ... --candidates-csv ...` CLI. [Phase 3 results](docs/phase3_results.md) summarize the coverage study.
 - `runs/baseline/predictions.csv` has one row per record per protocol. Columns after `gap_eV` are model predictions in eV. Row and fold IDs start at zero.
 - `runs/baseline/summary.json` contains your run. Use `--out runs/another-name` to keep a separate run.
 
-## Results on 4,604 records
+## Phase 0 baseline results on 4,604 records (four models)
 
-Both evaluations use custom five-fold cross-validation on Matbench v0.1 experimental data. The composition split keeps equivalent atomic ratios together. The system split also holds out every other ratio of the same elements. These are exploratory results outside the official leaderboard protocol.
+Both evaluations use custom five-fold cross-validation on Matbench v0.1 experimental data. This table is the Phase 0 four-model baseline, kept for continuity; the current `run` command reports all six models, with the Phase 2 rows and mechanism tables in [Phase 2 results](docs/phase2_results.md). The composition split keeps equivalent atomic ratios together. The system split also holds out every other ratio of the same elements. These are exploratory results outside the official leaderboard protocol.
 
 | Model | Composition MAE (eV) | System MAE (eV) | System RMSE (eV) | System R² |
 | --- | ---: | ---: | ---: | ---: |

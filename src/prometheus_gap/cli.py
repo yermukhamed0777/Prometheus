@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import analysis, dataset, mechanism
+from . import analysis, dataset, mechanism, screen
 from .chemistry import FEATURES, describe
 from .experiment import FOLDS, SEED, audit, evaluate, summarize
 from .leakage import leakage_report
@@ -115,8 +115,48 @@ def main(argv=None):
         help=f"Use the first N predeclared seeds (max {len(analysis.STUDY_SEEDS)})",
     )
     study.add_argument("--n-boot", type=int, default=analysis.N_BOOT)
-    for sub in [fetch, check, train, study]:
-        sub.add_argument("--data", type=Path, default=dataset.DEFAULT)
+    sieve = actions.add_parser(
+        "screen", help="Rank candidate formulas with regime-aware conformal windows"
+    )
+    sieve.add_argument(
+        "--candidates-csv",
+        dest="candidates",
+        type=Path,
+        required=True,
+        help="Candidate formulas CSV",
+    )
+    sieve.add_argument(
+        "--train-csv",
+        dest="train",
+        type=Path,
+        default=None,
+        help="Optional external training CSV",
+    )
+    sieve.add_argument("--formula-col", default="formula", help="Formula column in CSVs")
+    sieve.add_argument("--target-col", default="target", help="Target column in --train CSV")
+    sieve.add_argument("--model", default="forest", help="Base model name")
+    sieve.add_argument("--alpha", type=float, default=0.10, help="Conformal miscoverage rate")
+    sieve.add_argument("--min-target", type=float, default=None, help="Lower window bound (eV)")
+    sieve.add_argument("--max-target", type=float, default=None, help="Upper window bound (eV)")
+    sieve.add_argument(
+        "--exclude-elements", nargs="*", default=[], help="Element symbols to exclude"
+    )
+    sieve.add_argument("--seed", type=int, default=SEED)
+    sieve.add_argument(
+        "--decision",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Emit per-candidate decision labels (default: on)",
+    )
+    sieve.add_argument(
+        "--clip-nonnegative",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Clip interval lower bounds at 0 eV (default: on)",
+    )
+    sieve.add_argument("--out", type=Path, default=Path("runs/screening"))
+    for sub in [fetch, check, train, study, sieve]:
+        sub.add_argument("--data", type=Path, default=dataset.DEFAULT, help="Dataset CSV path")
     args = parser.parse_args(argv)
     try:
         if args.action == "fetch":
@@ -156,7 +196,40 @@ def main(argv=None):
                 n_boot=args.n_boot,
                 environment=environment(),
             )
+        elif args.action == "screen":
+            if args.train is not None:
+                train_formulas, train_targets = dataset.load_csv(
+                    args.train, args.formula_col, args.target_col
+                )
+            else:
+                train_formulas, train_targets = dataset.load(args.data)
+            candidates = screen.load_candidates(args.candidates, args.formula_col)
+            rows, report = screen.screen_candidates(
+                list(train_formulas),
+                np.asarray(train_targets, dtype=float),
+                candidates,
+                model=args.model,
+                alpha=args.alpha,
+                min_target=args.min_target,
+                max_target=args.max_target,
+                exclude_elements=args.exclude_elements,
+                clip_nonnegative=args.clip_nonnegative,
+                decision=args.decision,
+                seed=args.seed,
+            )
+            report["environment"] = environment()
+            results, summary_path = screen.write_screen(rows, report, args.out)
+            print(
+                f"Screened {report['candidates']} candidates: "
+                f"{report['passing']} passing, {report['excluded']} excluded, "
+                f"{report['uncalibrated']} uncalibrated"
+            )
+            print(f"Saved {results} and {summary_path}")
         else:
             run(args.data, args.out)
     except (ValueError, OSError, KeyError) as error:
         parser.error(str(error))
+
+
+if __name__ == "__main__":
+    main()

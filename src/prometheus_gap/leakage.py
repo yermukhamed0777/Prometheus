@@ -188,7 +188,7 @@ def _fold_neighbors(materials, y, protocol, groups, folds):
         "fraction_test_rows_within_duplicate": float((nearest <= TV_DUPLICATE).mean()),
         "fraction_test_rows_within_close": float((nearest <= TV_CLOSE).mean()),
         "fraction_nearest_train_shares_system": float(same.mean()),
-        "rows_with_no_other_train_system": int(same.sum()),
+        "rows_with_no_other_train_system": int((~same).sum()),
     }
     if finite.size:
         report["nearest_different_system_tv"] = _quantiles(finite)

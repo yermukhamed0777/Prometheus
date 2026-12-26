@@ -47,6 +47,7 @@ def verify(folder: Path):
             "positive": [r for r in group if float(r["gap_eV"]) > 0],
             "seen_in_composition_split": [r for r in group if r["row"] in paired],
         }
+        mae_count = 0
         for name, subset in subsets.items():
             reference = report["protocols"][protocol]["slices"][name]
             if len(subset) != reference["n"]:
@@ -57,7 +58,10 @@ def verify(folder: Path):
                 )
                 if not math.isclose(mae, metrics["mae_eV"], abs_tol=1e-12):
                     raise ValueError(f"Incorrect MAE for {protocol}/{name}/{model}")
-        print(f"{protocol}: verified {n:,} held-out rows, group assignments and 16 MAEs")
+                mae_count += 1
+        print(
+            f"{protocol}: verified {n:,} held-out rows, group assignments and {mae_count} MAEs"
+        )
 
 
 if __name__ == "__main__":

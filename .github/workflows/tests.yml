@@ -18,3 +18,4 @@ jobs:
       - run: ruff format --check .
       - run: python -m pytest -q
       - run: prometheus-gap --help
+      - run: python -m prometheus_gap.cli screen --help

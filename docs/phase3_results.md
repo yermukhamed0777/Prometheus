@@ -1,5 +1,7 @@
 # Phase 3 results: applicability domains and conformal uncertainty
 
+See [held-out coverage](heldout_phase3.md) for evaluation on separate test groups. The original analysis below reuses calibration residuals.
+
 ## Setup
 
 Three base learners from the package are evaluated in this coverage study:

@@ -1,8 +1,9 @@
 # Changelog
 
-## 0.3.0 — Phase 3 (applicability domains, conformal uncertainty, screening)
+## Unreleased — Phase 3 (applicability domains, conformal uncertainty, screening)
 
 ### Added
+- [Nested grouped holdouts](docs/heldout_phase3.md) separate model fitting, calibration and scoring for all three learners.
 - `src/prometheus_gap/uncertainty.py`: training-only applicability-domain
   tagger (`in_system`, dense/sparse, `unseen_chemsys`, `unseen_element`),
   split-conformal quantiles with an infinite-width guard, Mondrian and local
@@ -18,7 +19,7 @@
   local scaling and the screening CLI.
 
 ### Known limitations
-- The Phase 3 coverage study calibrates its quantiles and scores coverage on
+- The original Phase 3 coverage study calibrates its quantiles and scores coverage on
   the same out-of-fold residuals, so near-nominal per-stratum Mondrian
   coverage follows from the conformal construction rather than an independent
   out-of-sample test. Width differences and the naive seen/unseen split remain

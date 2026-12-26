@@ -16,7 +16,9 @@ The aggregate result hides large misses. On unseen systems, the forest predicted
 
 **Phase 2 update.** A scikit-learn MLP and a hurdle model join the four baselines, with a cardinality decomposition of the unseen-system penalty. On the 756 matched positive rows, the forest's row-weighted penalty is +0.114 eV (+30.8%) but +0.055 eV (+9.9%) when each chemical system is weighted equally; the 5–15-record bucket carries the largest per-bucket penalty (+0.181 eV on all records). The released neural baseline is scikit-learn `MLPRegressor(64, 32)`, not a from-scratch PyTorch network. See [Phase 2 results](docs/phase2_results.md) and the [second lab](docs/second-lab.md).
 
-**Phase 3 update.** Applicability-domain tags and split-conformal intervals make screening explicit about where calibration is unsupported. The three-model coverage study (`forest`, `mlp`, `hurdle`) evaluates the forest at nominal 90% under the composition protocol: for seed 18012019 a naive interval covered 0.943 of seen chemical systems but 0.885 of unseen ones; regime-aware (Mondrian) quantiles moved the unseen-system cell to 0.901 at 2.618 eV mean width versus 1.749 eV in-system. Those cells calibrate and score the same out-of-fold residuals, so they are in-sample diagnostics, not out-of-sample validation; width differences and the seen/unseen split are the informative results. A candidate containing an unseen element is marked `uncalibrated` and never ranked. See [Phase 3 results](docs/phase3_results.md) and the [third lab](docs/third-lab.md).
+**Phase 3 (unreleased).** [Independent test folds](docs/heldout_phase3.md) give 90.11% forest coverage at 90% nominal on held-out chemical systems across five seeds. Local scaling reduces mean width from 2.632 to 1.607 eV at 89.91% coverage.
+
+**Earlier calibration diagnostics.** Applicability-domain tags and split-conformal intervals make screening explicit about where calibration is unsupported. The three-model coverage study (`forest`, `mlp`, `hurdle`) evaluates the forest at nominal 90% under the composition protocol: for seed 18012019 a naive interval covered 0.943 of seen chemical systems but 0.885 of unseen ones; regime-aware (Mondrian) quantiles moved the unseen-system cell to 0.901 at 2.618 eV mean width versus 1.749 eV in-system. Those cells calibrate and score the same out-of-fold residuals, so they are in-sample diagnostics, not out-of-sample validation; width differences and the seen/unseen split are the informative results. A candidate containing an unseen element is marked `uncalibrated` and never ranked. See [Phase 3 results](docs/phase3_results.md) and the [third lab](docs/third-lab.md).
 
 ## Reproduce the experiment
 
@@ -51,7 +53,7 @@ The console script `prometheus-gap` accepts the same arguments when it is availa
 - [Methods and sources](docs/methods.md) explain the three repeated compositions, split design and data limitations.
 - [Reference summary](docs/reference.json) includes fold metrics, environment versions and the input checksum.
 - [Phase 1 findings](docs/phase1_findings.md) report the multi-seed weighting study and leakage audit; [maths guide](docs/phase1_math_guide.md), [literature check](docs/phase1_literature.md), [professor brief](docs/professor_brief.md) and [roadmap](docs/roadmap.md) accompany it.
-- [Changelog](CHANGELOG.md) records what changed in v0.3.0.
+- [Changelog](CHANGELOG.md) tracks unreleased work since v0.2.0.
 - [Third lab](docs/third-lab.md) explains applicability domains, conformal windows and the `prometheus-gap screen --train-csv ... --candidates-csv ...` CLI. [Phase 3 results](docs/phase3_results.md) summarize the coverage study.
 - `runs/baseline/predictions.csv` has one row per record per protocol. Columns after `gap_eV` are model predictions in eV. Row and fold IDs start at zero.
 - `runs/baseline/summary.json` contains your run. Use `--out runs/another-name` to keep a separate run.

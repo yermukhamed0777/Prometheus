@@ -51,7 +51,9 @@ the failure modes are reported in `docs/phase2_results.md`.
 
 ## Phase 3 — Applicability domains and conformal screening (complete; v0.3.0 pending)
 
-**Shipped.** A training-only applicability-domain tagger (`in_system` with
+**Unreleased.** [Held-out coverage](heldout_phase3.md) now evaluates the three learners using disjoint fit, calibration and test groups.
+
+A training-only applicability-domain tagger (`in_system` with
 dense/sparse cells, `unseen_chemsys`, `unseen_element`), split-conformal
 quantiles with the documented finite-sample rank and infinity guard, Mondrian
 and local-normalization calibration, and the `prometheus-gap screen` CLI. A

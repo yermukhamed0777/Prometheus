@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Phase 3 (applicability domains, conformal uncertainty, screening)
+## 0.3.0 — 2026-12-28 — Phase 3 (applicability domains, conformal uncertainty, screening)
 
 ### Added
 - [Nested grouped holdouts](docs/heldout_phase3.md) separate model fitting, calibration and scoring for all three learners.
@@ -25,6 +25,31 @@
   out-of-sample test. Width differences and the naive seen/unseen split remain
   the informative results. The study evaluates three learners (`forest`,
   `mlp`, `hurdle`); the package ships six prediction models.
+
+### Fixed
+- `prometheus-gap screen --candidates-csv ...` without `--train-csv` now falls
+  back to the pinned dataset instead of raising
+  `AttributeError: 'Namespace' object has no attribute 'data'`, and
+  `python -m prometheus_gap.cli screen ...` now executes instead of exiting
+  silently.
+- Screening rejects non-exchangeable conformal fallbacks, marks uncalibrated
+  candidates without pass flags or ranks, ranks passing candidates by
+  acceptance, margin and width, clips nonnegative lower bounds by default, and
+  shrinks grouped calibration folds for small external CSVs. The screening
+  summary records `calibration_fit_fraction`.
+- The leakage audit's no-other-training-system counter now reports the
+  complement of the nearest-neighbour same-system share, with the complement
+  identity asserted for both grouped protocols.
+
+### Changed
+- The reference reproduction workflow gates the single-seed Phase 3 coverage
+  vector with `scripts/check_phase3.py` and `docs/phase3_reference.json`;
+  figure caption widths and the `check_run.py` MAE count are derived from
+  their inputs, and single-seed versus five-seed aggregate results are labelled
+  consistently across the Phase 3 docs.
+- Phase 3 documentation describes the coverage study as a three-model
+  in-sample diagnostic and points to the disjoint held-out evaluation.
+- CI smoke-checks `python -m prometheus_gap.cli screen --help`.
 
 ## 0.2.0 — Phase 2 (mechanism, neural/hurdle baselines, external CSV audit)
 

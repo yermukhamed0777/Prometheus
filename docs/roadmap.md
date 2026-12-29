@@ -49,9 +49,9 @@ structures is not part of this phase.
 at five seeds; the MLP and hurdle beat or match ridge on both protocols, and
 the failure modes are reported in `docs/phase2_results.md`.
 
-## Phase 3 — Applicability domains and conformal screening (complete; v0.3.0 pending)
+## Phase 3 — Applicability domains and conformal screening (complete, v0.3.0)
 
-**Unreleased.** [Held-out coverage](heldout_phase3.md) now evaluates the three learners using disjoint fit, calibration and test groups.
+[Held-out coverage](heldout_phase3.md) now evaluates the three learners using disjoint fit, calibration and test groups.
 
 A training-only applicability-domain tagger (`in_system` with
 dense/sparse cells, `unseen_chemsys`, `unseen_element`), split-conformal

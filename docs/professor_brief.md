@@ -44,7 +44,7 @@ headline 27% → 17% observation reproduces on all five seeds.
 `MLPRegressor(64, 32)` and a hurdle baseline plus a cardinality decomposition;
 the forest's row-weighted penalty (+30.8%) falls to +9.9% when each chemical
 system is weighted equally, and large solid-solution families carry most of
-it. The [unreleased Phase 3 study](heldout_phase3.md) reports 90.11% forest coverage for a 90% interval on separate chemical-system test folds. The earlier diagnostic used training-only applicability-domain tags and split-conformal
+it. The [Phase 3 study](heldout_phase3.md) reports 90.11% forest coverage for a 90% interval on separate chemical-system test folds. The earlier diagnostic used training-only applicability-domain tags and split-conformal
 screening for three learners (`forest`, `mlp`, `hurdle`). For the forest at
 nominal 90%, composition protocol, seed 18012019, a naive interval covered
 0.943 of seen systems but 0.885 of unseen ones; regime-aware quantiles moved
